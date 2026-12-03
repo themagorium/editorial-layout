@@ -53,7 +53,7 @@ export function welcomeHtml(unsubscribeUrl: string): string {
               </table>
 
               <p style="margin:0 0 4px;">With warm regards,</p>
-              <img src="https://www.themagorium.com/email/signature-millie.png" width="140" height="103" alt="Millie" style="display:block;width:140px;height:auto;margin:0 0 6px -6px;border:0;outline:none;text-decoration:none;">
+              <img src="https://www.themagorium.com/email/signature-millie-v2.png" width="140" height="103" alt="Millie" style="display:block;width:140px;height:auto;margin:0 0 6px -6px;border:0;outline:none;text-decoration:none;">
               <p style="margin:0;font-weight:bold;color:#262065;">Millie Sealana</p>
               <p style="margin:0;">Editor-in-Chief</p>
               <p style="margin:0 0 32px;white-space:nowrap;">The&nbsp;Magorium</p>

@@ -54,6 +54,7 @@ type Kv = {
   hset: (key: string, value: Record<string, unknown>) => Promise<unknown>;
   hgetall: <T>(key: string) => Promise<Record<string, T> | null>;
   hdel: (key: string, ...fields: string[]) => Promise<number>;
+  hscan: (key: string, cursor: string | number, opts?: { count?: number; match?: string }) => Promise<[string | number, unknown[]]>;
   incr: (key: string) => Promise<number>;
   expire: (key: string, seconds: number) => Promise<unknown>;
 };
@@ -66,6 +67,27 @@ async function getKv(): Promise<Kv | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * Reads a whole hash in pages of 1,000 (HSCAN) instead of one HGETALL, so the
+ * list can grow to tens of thousands without hitting the database's
+ * per-request size limit.
+ */
+async function readAll(kv: Kv, key: string): Promise<Record<string, unknown>> {
+  const out: Record<string, unknown> = {};
+  let cursor: string | number = 0;
+  for (let i = 0; i < 1000; i++) {
+    const [next, items] = await kv.hscan(key, cursor, { count: 1000 });
+    for (let j = 0; j + 1 < items.length; j += 2) out[String(items[j])] = items[j + 1];
+    cursor = next;
+    if (String(next) === "0") break;
+  }
+  return out;
+}
+
+async function allSubscribers(kv: Kv): Promise<SubscriberRecord[]> {
+  return Object.values(await readAll(kv, SUBSCRIBERS_KEY)).map(parseRecord).filter((r): r is SubscriberRecord => Boolean(r));
 }
 
 function first(value: string | string[] | undefined): string {
@@ -198,8 +220,8 @@ async function sendWelcome(kv: Kv | null, field: string, email: string): Promise
   }
 }
 
-const EDITION_SENDS_KEY = "magorium:edition-sends:v1"; // hash: "<editionId>|<email>" -> sent time
-const EDITION_BATCH_MAX = 100; // Resend batch limit, and the free plan's daily limit
+const EDITION_SENDS_KEY = "magorium:edition-sends:v1"; // per edition: "<key>:<editionId>" hash of email -> sent time
+const EDITION_BATCH_MAX = 100; // Resend's batch limit
 
 function listUnsubscribeHeaders(u: string): Record<string, string> {
   return { "List-Unsubscribe": `<${u}>, <mailto:${NOTIFY_TO}?subject=unsubscribe>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" };
@@ -214,9 +236,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === "GET") {
     if (!(await isAdminRequest(req))) { res.status(401).json({ ok: false, error: "Unauthorized." }); return; }
     if (!kv) { res.status(503).json({ ok: false, error: "Database is not configured." }); return; }
-    const all = (await kv.hgetall<unknown>(SUBSCRIBERS_KEY)) || {};
-    const subscribers = Object.values(all).map(parseRecord).filter((r): r is SubscriberRecord => Boolean(r))
-      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+    const subscribers = (await allSubscribers(kv)).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
     if (first(req.query?.format as string | string[]).toLowerCase() === "xlsx") {
       const rows = [
         ["Email", "Phone", "Status", "Welcome email sent", "Signed up", "Last sign-up", "Times signed up", "Page", "Emailed to subscribe inbox"],
@@ -237,7 +257,29 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       res.status(200).send(csv);
       return;
     }
-    res.status(200).json({ ok: true, count: subscribers.length, subscribers });
+    // JSON list for the admin, one page at a time (?page=1&limit=50&q=search).
+    const q = first(req.query?.q as string | string[]).trim().toLowerCase();
+    const limit = Math.min(Math.max(parseInt(first(req.query?.limit as string | string[]) || "50", 10) || 50, 1), 500);
+    const matching = q ? subscribers.filter((r) => `${r.email} ${r.phone || ""} ${r.page || ""}`.toLowerCase().includes(q)) : subscribers;
+    const pages = Math.max(1, Math.ceil(matching.length / limit));
+    const page = Math.min(Math.max(parseInt(first(req.query?.page as string | string[]) || "1", 10) || 1, 1), pages);
+    const emails = subscribers.filter((r) => r.email);
+    res.status(200).json({
+      ok: true,
+      count: subscribers.length,
+      totals: {
+        all: subscribers.length,
+        subscribed: emails.filter((r) => !r.unsubscribed).length,
+        unsubscribed: emails.filter((r) => r.unsubscribed).length,
+        phone: subscribers.length - emails.length,
+        welcomeSent: emails.filter((r) => r.welcomeSentAt).length,
+      },
+      matching: matching.length,
+      page,
+      pages,
+      limit,
+      subscribers: matching.slice((page - 1) * limit, page * limit),
+    });
     return;
   }
 
@@ -268,7 +310,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!kv) { res.status(503).json({ ok: false, error: "Database is not configured." }); return; }
     if (!canSendWelcome()) { res.status(503).json({ ok: false, error: "No mail service is configured." }); return; }
     const exclude = new Set((Array.isArray(body.exclude) ? body.exclude : []).map((e: unknown) => String(e).trim().toLowerCase()));
-    const all = (await kv.hgetall<unknown>(SUBSCRIBERS_KEY)) || {};
+    const all = await readAll(kv, SUBSCRIBERS_KEY);
     const pending = Object.entries(all)
       .map(([f, raw]) => [f, parseRecord(raw)] as const)
       .filter((entry): entry is readonly [string, SubscriberRecord] => Boolean(entry[1]))
@@ -283,6 +325,40 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.status(200).json({ ok: true, sent: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok), remaining: pending.length - batch.length });
     return;
   }
+  // ---- Admin: add subscribers by hand ------------------------------------
+  // { action: "admin-add", emails: string[], consent: true, sendWelcome?: boolean }
+  // New addresses are added; existing ones are left as they are; people who
+  // unsubscribed are NOT re-added (their choice is respected).
+  if (body.action === "admin-add") {
+    if (!(await isAdminRequest(req))) { res.status(401).json({ ok: false, error: "Unauthorized." }); return; }
+    if (!kv) { res.status(503).json({ ok: false, error: "Database is not configured." }); return; }
+    if (body.consent !== true) { res.status(400).json({ ok: false, error: "Confirm these people agreed to receive The Magorium." }); return; }
+    const raw: string[] = (Array.isArray(body.emails) ? body.emails : String(body.emails || "").split(/[\s,;]+/))
+      .map((e: unknown) => String(e).trim().toLowerCase()).filter(Boolean);
+    const unique = [...new Set(raw)].slice(0, 200);
+    const result = { added: [] as string[], alreadySubscribed: [] as string[], unsubscribed: [] as string[], invalid: [] as string[], welcomeSent: 0, welcomeFailed: [] as string[] };
+    const now = new Date().toISOString();
+    for (const email of unique) {
+      if (!EMAIL_RE.test(email)) { result.invalid.push(email); continue; }
+      const existing = parseRecord(await kv.hget<unknown>(SUBSCRIBERS_KEY, email));
+      if (existing && existing.unsubscribed) { result.unsubscribed.push(email); continue; }
+      if (existing) { result.alreadySubscribed.push(email); continue; }
+      const record: SubscriberRecord = { email, createdAt: now, lastSeenAt: now, count: 1, page: "Added by admin", notified: true };
+      await kv.hset(SUBSCRIBERS_KEY, { [email]: JSON.stringify(record) });
+      result.added.push(email);
+    }
+    if (body.sendWelcome && canSendWelcome()) {
+      for (const email of result.added.slice(0, WELCOME_BATCH_MAX)) {
+        if (result.welcomeSent || result.welcomeFailed.length) await new Promise((done) => setTimeout(done, 600));
+        const w = await sendWelcome(kv, email, email);
+        if (w.ok) result.welcomeSent++; else result.welcomeFailed.push(email);
+      }
+    }
+    console.log(`[subscribe] admin added ${result.added.length} subscriber(s)`);
+    res.status(200).json({ ok: true, ...result });
+    return;
+  }
+
   // ---- Edition email (admin only) ----------------------------------------
   // edition-status:  { action, editionId }            -> how many sent / still to send
   // edition-preview: { action, letter?, to? }          -> sends a [Preview] copy to the given
@@ -315,10 +391,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const editionId = String(body.editionId || "").trim();
     if (!/^\d{4}-\d{2}$/.test(editionId)) { res.status(400).json({ ok: false, error: "editionId must look like 2026-11." }); return; }
-    const all = (await kv.hgetall<unknown>(SUBSCRIBERS_KEY)) || {};
-    const sent = (await kv.hgetall<unknown>(EDITION_SENDS_KEY)) || {};
-    const active = Object.values(all).map(parseRecord).filter((r): r is SubscriberRecord => Boolean(r && r.email && !r.unsubscribed));
-    const pending = active.filter((r) => !sent[`${editionId}|${r.email}`]);
+    const sendsKey = `${EDITION_SENDS_KEY}:${editionId}`; // one hash per edition: email -> sent time
+    const sentNow = await readAll(kv, sendsKey);
+    const legacy = await readAll(kv, EDITION_SENDS_KEY); // November 2026 was recorded as "<edition>|<email>"
+    const sentSet = new Set<string>(Object.keys(sentNow));
+    for (const k of Object.keys(legacy)) if (k.startsWith(`${editionId}|`)) sentSet.add(k.slice(editionId.length + 1));
+    const active = (await allSubscribers(kv)).filter((r) => r.email && !r.unsubscribed);
+    const pending = active.filter((r) => !sentSet.has(r.email));
     const already = active.length - pending.length;
 
     if (body.action === "edition-status") {
@@ -328,29 +407,32 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (body.action === "edition-send") {
       if (body.confirm !== "SEND") { res.status(400).json({ ok: false, error: 'Add confirm: "SEND" to send to subscribers.' }); return; }
-      const batch = pending.slice(0, EDITION_BATCH_MAX);
-      const messages = await Promise.all(batch.map(async (r) => {
-        const u = await unsubscribeUrl(r.email);
-        return { from: DEFAULT_FROM, to: [r.email], reply_to: NOTIFY_TO, subject: letter.subject, html: editionHtml(letter, u), text: editionText(letter, u), headers: listUnsubscribeHeaders(u) };
-      }));
-      let delivered: string[] = [];
+      // Send in batches of 100 (Resend's batch limit), recording each batch as it
+      // goes, for up to ~40 seconds per request. The admin panel calls again
+      // until nobody is left, so any list size is covered.
+      const startedAt = Date.now();
+      const delivered: string[] = [];
       let failure: string | undefined;
-      if (messages.length) {
+      for (let i = 0; i < pending.length && Date.now() - startedAt < 40_000; i += EDITION_BATCH_MAX) {
+        const batch = pending.slice(i, i + EDITION_BATCH_MAX);
+        if (i) await new Promise((done) => setTimeout(done, 600)); // stay under Resend's per-second limit
+        const messages = await Promise.all(batch.map(async (r) => {
+          const u = await unsubscribeUrl(r.email);
+          return { from: DEFAULT_FROM, to: [r.email], reply_to: NOTIFY_TO, subject: letter.subject, html: editionHtml(letter, u), text: editionText(letter, u), headers: listUnsubscribeHeaders(u) };
+        }));
         try {
           const response = await fetch("https://api.resend.com/emails/batch", {
             method: "POST",
             headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
             body: JSON.stringify(messages),
           });
-          if (response.ok) delivered = batch.map((r) => r.email);
-          else failure = `Resend ${response.status}: ${(await response.text().catch(() => "")).slice(0, 300)}`;
-        } catch (error) { failure = error instanceof Error ? error.message : "Resend request failed."; }
+          if (!response.ok) { failure = `Resend ${response.status}: ${(await response.text().catch(() => "")).slice(0, 300)}`; break; }
+        } catch (error) { failure = error instanceof Error ? error.message : "Resend request failed."; break; }
+        const now = new Date().toISOString();
+        await kv.hset(sendsKey, Object.fromEntries(batch.map((r) => [r.email, now])));
+        delivered.push(...batch.map((r) => r.email));
       }
-      const now = new Date().toISOString();
-      if (delivered.length) {
-        await kv.hset(EDITION_SENDS_KEY, Object.fromEntries(delivered.map((e) => [`${editionId}|${e}`, now])));
-        console.log(`[edition] ${editionId}: sent to ${delivered.length} subscribers`);
-      }
+      if (delivered.length) console.log(`[edition] ${editionId}: sent to ${delivered.length} subscribers`);
       if (failure) console.error("[edition] send failed", failure);
       res.status(failure ? 502 : 200).json({ ok: !failure, editionId, sent: delivered.length, alreadySent: already, remaining: pending.length - delivered.length, error: failure });
       return;

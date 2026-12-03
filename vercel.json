@@ -87,6 +87,9 @@
   "functions": {
     "api/content.ts": {
       "includeFiles": "content/**"
+    },
+    "api/subscribe.ts": {
+      "maxDuration": 60
     }
   }
 }

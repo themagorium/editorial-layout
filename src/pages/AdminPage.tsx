@@ -1341,21 +1341,78 @@ function MediaUpload({ imageUrl, videoUrl, onImage, onVideo }: { imageUrl?: stri
 type SubscriberRow = { email: string; phone?: string; unsubscribed?: boolean; welcomeSentAt?: string; welcomeError?: string; createdAt: string; lastSeenAt: string; count: number; page?: string; notified: boolean; notifyError?: string };
 
 /** Everyone who signed up in the "Stay in the Loop" box. */
+function AddSubscribersBox({ onAdded }: { onAdded: () => void }) {
+  const [emails, setEmails] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [sendWelcome, setSendWelcome] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [summary, setSummary] = useState("");
+  const count = emails.split(/[\s,;]+/).filter(Boolean).length;
+  const add = async () => {
+    setBusy(true); setSummary("");
+    try {
+      const response = await fetch("/api/subscribe", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${getAdminPublishToken()}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "admin-add", emails, consent, sendWelcome }),
+      });
+      const r = await response.json().catch(() => ({}));
+      if (!response.ok || r.ok === false) { toast.error(r.error || `Could not add (${response.status}). Sign out and back in.`); return; }
+      const parts = [
+        r.added?.length ? `Added ${r.added.length}` : "Nobody new added",
+        sendWelcome && r.welcomeSent ? `welcome email sent to ${r.welcomeSent}` : "",
+        r.alreadySubscribed?.length ? `${r.alreadySubscribed.length} already on the list` : "",
+        r.unsubscribed?.length ? `${r.unsubscribed.length} not re-added because they unsubscribed (${r.unsubscribed.join(", ")})` : "",
+        r.invalid?.length ? `${r.invalid.length} not valid emails (${r.invalid.join(", ")})` : "",
+        r.welcomeFailed?.length ? `welcome failed for ${r.welcomeFailed.join(", ")}` : "",
+      ].filter(Boolean);
+      setSummary(parts.join(" · "));
+      if (r.added?.length) { toast.success(`Added ${r.added.length} subscriber${r.added.length === 1 ? "" : "s"}`); setEmails(""); setConsent(false); onAdded(); }
+    } catch { toast.error("Could not reach the server."); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div className="bg-card border border-border rounded p-4 space-y-3">
+      <p className="text-sm font-semibold text-foreground">Add subscribers</p>
+      <textarea value={emails} onChange={(e) => setEmails(e.target.value)} rows={2} placeholder="One or more emails, separated by commas or new lines" className="w-full bg-secondary text-foreground px-3 py-2 rounded text-sm border border-border focus:outline-none focus:border-primary" />
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+        <label className="flex items-center gap-2"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> They've agreed to receive The Magorium</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={sendWelcome} onChange={(e) => setSendWelcome(e.target.checked)} /> Send them the welcome email</label>
+        <button type="button" onClick={() => void add()} disabled={busy || !count || !consent} className="ml-auto flex items-center gap-2 px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded hover:opacity-90 disabled:opacity-60"><Plus className="w-4 h-4" />{busy ? "Adding…" : count > 1 ? `Add ${count}` : "Add"}</button>
+      </div>
+      {summary && <p className="text-xs text-muted-foreground">{summary}</p>}
+    </div>
+  );
+}
+
+type SubscriberTotals = { all: number; subscribed: number; unsubscribed: number; phone: number; welcomeSent: number };
+
 function SubscribersManager() {
   const [rows, setRows] = useState<SubscriberRow[] | null>(null);
   const [error, setError] = useState("");
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [matching, setMatching] = useState(0);
+  const [totals, setTotals] = useState<SubscriberTotals | null>(null);
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
+  useEffect(() => { const t = setTimeout(() => { setQuery(search.trim()); setPage(1); }, 300); return () => clearTimeout(t); }, [search]);
   const token = getAdminPublishToken();
   const headers = { Authorization: `Bearer ${token}` };
 
   const load = useCallback(async () => {
     setError("");
     try {
-      const response = await fetch("/api/subscribe", { headers: { Authorization: `Bearer ${getAdminPublishToken()}` }, cache: "no-store" });
-      const payload = (await response.json().catch(() => ({}))) as { subscribers?: SubscriberRow[]; error?: string };
+      const params = new URLSearchParams({ page: String(page), limit: "50", ...(query ? { q: query } : {}) });
+      const response = await fetch(`/api/subscribe?${params}`, { headers: { Authorization: `Bearer ${getAdminPublishToken()}` }, cache: "no-store" });
+      const payload = (await response.json().catch(() => ({}))) as { subscribers?: SubscriberRow[]; error?: string; totals?: SubscriberTotals; pages?: number; matching?: number; page?: number };
       if (!response.ok) { setError(payload.error || `Could not load subscribers (${response.status}). Sign out and back in.`); return; }
       setRows(payload.subscribers || []);
+      setTotals(payload.totals || null);
+      setPages(payload.pages || 1);
+      setMatching(payload.matching ?? (payload.subscribers || []).length);
     } catch { setError("Could not reach the server."); }
-  }, []);
+  }, [page, query]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -1387,6 +1444,7 @@ function SubscribersManager() {
       if (!response.ok) { toast.error(payload.error || `Delete failed (${response.status}). Sign out and back in.`); return; }
       setRows((prev) => (prev || []).filter((x) => rowKey(x) !== key));
       toast.success(`Deleted ${r.email || r.phone}`);
+      void load();
     } catch { toast.error("Could not reach the server."); }
     finally { setDeleting(null); setConfirming(null); }
   };
@@ -1395,16 +1453,26 @@ function SubscribersManager() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-lg font-semibold text-foreground">Subscribers{rows ? ` (${rows.length})` : ""}</h3>
+          <h3 className="text-lg font-semibold text-foreground">Subscribers{totals ? ` (${totals.subscribed.toLocaleString()} subscribed)` : ""}</h3>
+          {totals && <p className="text-xs text-muted-foreground font-sans">{totals.all.toLocaleString()} in the list · {totals.unsubscribed.toLocaleString()} unsubscribed · {totals.welcomeSent.toLocaleString()} welcome emails sent{totals.phone ? ` · ${totals.phone} phone (older)` : ""}</p>}
           <p className="text-xs text-muted-foreground font-sans">Everyone who signed up in "Stay in the Loop". Each sign-up is also emailed to subscribe@themagorium.com.</p>
         </div>
         <div className="flex gap-2">
           <button type="button" onClick={() => void load()} className="flex items-center gap-2 px-4 py-2 text-xs border border-border text-muted-foreground rounded hover:text-foreground"><RotateCcw className="w-3 h-3" />Refresh</button>
-          <button type="button" onClick={() => void downloadCsv()} disabled={!rows?.length} className="flex items-center gap-2 px-4 py-2 text-xs border border-primary text-primary rounded hover:bg-primary/10 disabled:opacity-50"><Download className="w-3 h-3" />Download Excel sheet</button>
+          <button type="button" onClick={() => void downloadCsv()} disabled={!totals?.all} className="flex items-center gap-2 px-4 py-2 text-xs border border-primary text-primary rounded hover:bg-primary/10 disabled:opacity-50"><Download className="w-3 h-3" />Download Excel sheet</button>
+        </div>
+      </div>
+      <AddSubscribersBox onAdded={() => void load()} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by email" className="w-full sm:w-72 bg-secondary text-foreground px-3 py-2 rounded text-sm border border-border focus:outline-none focus:border-primary" />
+        <div className="flex items-center gap-2 text-xs text-muted-foreground font-sans">
+          <span>{query ? `${matching.toLocaleString()} found · ` : ""}Page {page} of {pages}</span>
+          <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} className="px-3 py-1 border border-border rounded disabled:opacity-40">Previous</button>
+          <button type="button" onClick={() => setPage((p) => Math.min(pages, p + 1))} disabled={page >= pages} className="px-3 py-1 border border-border rounded disabled:opacity-40">Next</button>
         </div>
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}
-      {rows && rows.length === 0 && !error && <p className="text-sm text-muted-foreground">No subscribers yet.</p>}
+      {rows && rows.length === 0 && !error && <p className="text-sm text-muted-foreground">{query ? "No subscribers match that search." : "No subscribers yet."}</p>}
       {rows && rows.length > 0 && (
         <div className="overflow-x-auto border border-border rounded">
           <table className="w-full text-sm font-sans">

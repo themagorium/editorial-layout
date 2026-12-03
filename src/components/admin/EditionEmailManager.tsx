@@ -48,6 +48,7 @@ export default function EditionEmailManager({ heroes, articles, editions, draftE
   const [previewTo, setPreviewTo] = useState("millie@themagorium.com, msealana@gmail.com");
   const [busy, setBusy] = useState<"" | "preview" | "send">("");
   const [confirming, setConfirming] = useState(false);
+  const [progress, setProgress] = useState("");
 
   useEffect(() => { setLetter(loadDraft(edition) || fresh()); setConfirming(false); }, [edition]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (edition) saveDraft(edition, letter); }, [edition, letter]);
@@ -83,13 +84,15 @@ export default function EditionEmailManager({ heroes, articles, editions, draftE
     setBusy("send");
     try {
       let total = 0;
-      for (let round = 0; round < 10; round++) {
+      // Each call sends for up to ~40 seconds; keep going until nobody is left.
+      for (let round = 0; round < 1000; round++) {
         const r = await call({ action: "edition-send", editionId: edition, confirm: "SEND", letter });
         total += r.sent || 0;
+        setProgress(r.remaining ? `Sent ${total.toLocaleString()} · ${Number(r.remaining).toLocaleString()} to go…` : "");
         if (!r.remaining || !r.sent) break;
       }
       toast.success(total ? `${formatEditionLabel(edition)} sent to ${total} subscriber${total === 1 ? "" : "s"}.` : "Everyone already has this edition.");
-    } catch (e) { toast.error((e as Error).message); } finally { setBusy(""); setConfirming(false); void refreshStatus(); }
+    } catch (e) { toast.error((e as Error).message); } finally { setBusy(""); setConfirming(false); setProgress(""); void refreshStatus(); }
   };
 
   const html = useMemo(() => editionHtml(letter, `${SITE}/`), [letter]);
@@ -163,12 +166,12 @@ export default function EditionEmailManager({ heroes, articles, editions, draftE
         <div className="border border-border rounded p-3">
           {!confirming ? (
             <button type="button" onClick={() => setConfirming(true)} disabled={busy !== "" || problems.length > 0 || !status?.stillToSend} className="flex items-center gap-2 px-5 py-2 text-sm font-medium bg-primary text-primary-foreground rounded hover:opacity-90 disabled:opacity-60">
-              <Send className="w-4 h-4" />{status && !status.stillToSend ? "Everyone has this edition" : `Send to ${status?.stillToSend ?? "…"} subscribers`}
+              <Send className="w-4 h-4" />{status && !status.stillToSend ? "Everyone has this edition" : `Send to ${status?.stillToSend?.toLocaleString() ?? "…"} subscribers`}
             </button>
           ) : (
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm">Send {formatEditionLabel(edition)} to {status?.stillToSend} subscribers now? This can't be undone.</span>
-              <button type="button" onClick={() => void sendAll()} disabled={busy !== ""} className="px-4 py-2 text-sm rounded bg-primary text-primary-foreground disabled:opacity-60">{busy === "send" ? "Sending…" : "Yes, send"}</button>
+              <button type="button" onClick={() => void sendAll()} disabled={busy !== ""} className="px-4 py-2 text-sm rounded bg-primary text-primary-foreground disabled:opacity-60">{busy === "send" ? (progress || "Sending…") : "Yes, send"}</button>
               <button type="button" onClick={() => setConfirming(false)} className="px-3 py-2 text-sm rounded border border-border text-muted-foreground">Cancel</button>
             </div>
           )}

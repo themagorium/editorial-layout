@@ -14,6 +14,10 @@ export type EditionLetter = {
   picks: EditionStory[];
   buttonLabel: string;
   url: string;
+  /** Optional "In case you missed it" link to the previous edition. */
+  missed?: { label: string; text: string; url: string } | null;
+  /** Optional "Browse the archive" link. */
+  archiveUrl?: string | null;
 };
 
 /** The letter for the November 2026 edition, as approved on Dec 2, 2026. */
@@ -36,6 +40,20 @@ export const NOVEMBER_2026_LETTER: EditionLetter = {
   buttonLabel: "Read the Latest Edition",
   url: "https://www.themagorium.com/",
 };
+
+function missedBlock(l: EditionLetter): string {
+  if (!l.missed && !l.archiveUrl) return "";
+  const m = l.missed;
+  return `
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 26px;border-top:1px solid #e6e2da;">
+                <tr><td style="padding:18px 0 0;font-family:Calibri,Helvetica,Arial,sans-serif;font-size:11pt;line-height:1.55;color:#1f1d2b;">
+                  <p style="margin:0 0 8px;font-family:Georgia,'Times New Roman',serif;font-size:11pt;letter-spacing:1px;color:#262065;">IN CASE YOU MISSED IT</p>${m ? `
+                  <p style="margin:0 0 6px;"><strong style="color:#262065;">${esc(m.label)}</strong>${m.text ? `: ${esc(m.text)}` : ""}</p>
+                  <p style="margin:0 0 6px;"><a href="${esc(m.url)}" style="color:#262065;text-decoration:underline;">Read ${esc(m.label)} &rarr;</a></p>` : ""}${l.archiveUrl ? `
+                  <p style="margin:0;"><a href="${esc(l.archiveUrl)}" style="color:#8a847a;text-decoration:underline;">Browse the archive</a></p>` : ""}
+                </td></tr>
+              </table>`;
+}
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
 
@@ -95,6 +113,7 @@ ${l.features.map(feature).join("")}
                   </td>
                 </tr>
               </table>
+${missedBlock(l)}
 
               <p style="margin:0 0 4px;">With warm regards,</p>
               <img src="https://www.themagorium.com/email/signature-millie.png" width="140" height="103" alt="Millie" style="display:block;width:140px;height:auto;margin:0 0 6px -6px;border:0;outline:none;text-decoration:none;">
@@ -133,6 +152,7 @@ export function editionText(l: EditionLetter, unsubscribeUrl: string): string {
     "Also in this edition, our Editor's Picks:",
     ...l.picks.map((s) => `- ${s.title} ${s.blurb}`),
     "",
+    ...(l.missed || l.archiveUrl ? ["In case you missed it:", ...(l.missed ? [`${l.missed.label}${l.missed.text ? `: ${l.missed.text}` : ""}`, `Read ${l.missed.label}: ${l.missed.url}`] : []), ...(l.archiveUrl ? [`Browse the archive: ${l.archiveUrl}`] : []), ""] : []),
     `${l.buttonLabel}: ${l.url}`,
     "",
     "With warm regards,",
@@ -160,5 +180,10 @@ export function letterError(l: unknown): string | null {
   const okList = (v: unknown) => Array.isArray(v) && v.every((s) => s && typeof s.title === "string" && typeof s.blurb === "string");
   if (!okList(x.features) || !(x.features as unknown[]).length) return "Letter needs at least one feature.";
   if (!okList(x.picks)) return "Editor's Picks are malformed.";
+  const site = /^https:\/\/(www\.)?themagorium\.com\//;
+  if (x.missed) {
+    if (typeof x.missed.label !== "string" || !x.missed.label.trim() || typeof x.missed.url !== "string" || !site.test(x.missed.url)) return "The 'In case you missed it' link must have a label and point to themagorium.com.";
+  }
+  if (x.archiveUrl && (typeof x.archiveUrl !== "string" || !site.test(x.archiveUrl))) return "The archive link must point to themagorium.com.";
   return null;
 }

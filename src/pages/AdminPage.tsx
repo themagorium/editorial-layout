@@ -9,9 +9,10 @@ import {
   saveDraftStory, deleteDrafts, loadDrafts, deleteStoryLive, deleteEditionLive,
 } from "@/lib/content-store";
 import type { HeroItem, Article, AdSlot, Category, ArticleBodyBlock } from "@/lib/content-store";
-import { Trash2, Plus, Upload, RotateCcw, Image, Video, BarChart3, Eye, MousePointer, TrendingUp, MapPin, Globe, Calendar, FileText, Mail, Download } from "lucide-react";
+import { Trash2, Plus, Upload, RotateCcw, Image, Video, BarChart3, Eye, MousePointer, TrendingUp, MapPin, Globe, Calendar, FileText, Mail, Download, Send } from "lucide-react";
 import { toast } from "sonner";
 import AnalyticsDashboard from "@/components/admin/AnalyticsDashboard";
+import EditionEmailManager from "@/components/admin/EditionEmailManager";
 import { getAdminPublishToken, isAdminAuthenticated, setAdminPublishToken, setAdminAuthenticated, resetAdminPasswordAccess } from "@/lib/admin-auth";
 import { fileToOptimizedDataUrl } from "@/lib/media-optimizer";
 import AdPlacement from "@/components/editorial/AdPlacement";
@@ -328,7 +329,7 @@ function AdminDashboard() {
   const [heroes, setHeroes] = useState<HeroItem[]>([]);
   const [articles, setArticles] = useState<Article[]>([]);
   const [ads, setAds] = useState<AdSlot[]>([]);
-  const [tab, setTab] = useState<"heroes" | "articles" | "ads" | "analytics" | "pages" | "subscribers">("heroes");
+  const [tab, setTab] = useState<"heroes" | "articles" | "ads" | "analytics" | "pages" | "subscribers" | "edition-email">("heroes");
   const [currentEdition, setCurrentEdition] = useState<string>("");
   const [showNewEdition, setShowNewEdition] = useState(false);
   const [newEditionMonth, setNewEditionMonth] = useState("");
@@ -664,12 +665,13 @@ function AdminDashboard() {
         )}
 
         <div className="flex gap-1 border-b border-border mb-8 overflow-x-auto">
-          {(["heroes", "articles", "ads", "analytics", "pages", "subscribers"] as const).map((t) => (
+          {(["heroes", "articles", "ads", "analytics", "pages", "subscribers", "edition-email"] as const).map((t) => (
             <button key={t} onClick={() => setTab(t)} className={`px-5 py-3 text-sm font-sans uppercase tracking-wider transition-colors border-b-2 flex items-center gap-2 whitespace-nowrap ${tab === t ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
               {t === "analytics" && <BarChart3 className="w-4 h-4" />}
               {t === "pages" && <FileText className="w-4 h-4" />}
               {t === "subscribers" && <Mail className="w-4 h-4" />}
-              {t === "ads" ? "Advertising" : t === "analytics" ? "Analytics" : t === "pages" ? "Pages" : t === "subscribers" ? "Subscribers" : t === "articles" ? "Editor Picks" : "Heroes"}
+              {t === "edition-email" && <Send className="w-4 h-4" />}
+              {t === "ads" ? "Advertising" : t === "analytics" ? "Analytics" : t === "pages" ? "Pages" : t === "subscribers" ? "Subscribers" : t === "edition-email" ? "Edition Email" : t === "articles" ? "Editor Picks" : "Heroes"}
             </button>
           ))}
         </div>
@@ -680,6 +682,7 @@ function AdminDashboard() {
         {tab === "analytics" && <AnalyticsDashboard articles={articles} heroes={heroes} ads={ads} />}
         {tab === "pages" && <PagesManager pageContent={pageContent} setPageContent={setPageContent} />}
         {tab === "subscribers" && <SubscribersManager />}
+        {tab === "edition-email" && <EditionEmailManager heroes={heroes} articles={articles} editions={editions} draftEditions={draftEditions} currentEdition={currentEdition} />}
       </div>
     </div>
   );

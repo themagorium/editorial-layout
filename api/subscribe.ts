@@ -391,11 +391,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const editionId = String(body.editionId || "").trim();
     if (!/^\d{4}-\d{2}$/.test(editionId)) { res.status(400).json({ ok: false, error: "editionId must look like 2026-11." }); return; }
-    const sendsKey = `${EDITION_SENDS_KEY}:${editionId}`; // one hash per edition: email -> sent time
+    // "round" lets an edition be deliberately sent a second time (e.g. after a fix);
+    // each round has its own record, so every round still reaches each person once.
+    const round = /^[2-9]$/.test(String(body.round || "")) ? String(body.round) : "";
+    const sendsKey = `${EDITION_SENDS_KEY}:${editionId}${round ? `:round${round}` : ""}`; // one hash per edition (and round): email -> sent time
     const sentNow = await readAll(kv, sendsKey);
-    const legacy = await readAll(kv, EDITION_SENDS_KEY); // November 2026 was recorded as "<edition>|<email>"
     const sentSet = new Set<string>(Object.keys(sentNow));
-    for (const k of Object.keys(legacy)) if (k.startsWith(`${editionId}|`)) sentSet.add(k.slice(editionId.length + 1));
+    if (!round) {
+      const legacy = await readAll(kv, EDITION_SENDS_KEY); // November 2026 was recorded as "<edition>|<email>"
+      for (const k of Object.keys(legacy)) if (k.startsWith(`${editionId}|`)) sentSet.add(k.slice(editionId.length + 1));
+    }
     const active = (await allSubscribers(kv)).filter((r) => r.email && !r.unsubscribed);
     const pending = active.filter((r) => !sentSet.has(r.email));
     const already = active.length - pending.length;

@@ -4,6 +4,7 @@ import { buildXlsx } from "./lib/xlsx.js";
 import { isSmtpConfigured, sendSmtp } from "./lib/smtp.js";
 import { WELCOME_SUBJECT, welcomeHtml, welcomeText } from "./lib/welcome-email.js";
 import { unsubscribeUrl } from "./lib/unsubscribe-token.js";
+import { NOVEMBER_2026_LETTER, editionHtml, editionText, letterError, type EditionLetter } from "./lib/edition-email.js";
 
 // Newsletter sign-ups from the "Stay in the Loop" box.
 //
@@ -197,6 +198,13 @@ async function sendWelcome(kv: Kv | null, field: string, email: string): Promise
   }
 }
 
+const EDITION_SENDS_KEY = "magorium:edition-sends:v1"; // hash: "<editionId>|<email>" -> sent time
+const EDITION_BATCH_MAX = 100; // Resend batch limit, and the free plan's daily limit
+
+function listUnsubscribeHeaders(u: string): Record<string, string> {
+  return { "List-Unsubscribe": `<${u}>, <mailto:${NOTIFY_TO}?subject=unsubscribe>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" };
+}
+
 const WELCOME_BATCH_MAX = 40; // keeps each run inside the function time limit and Resend's rate limit
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -275,6 +283,82 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.status(200).json({ ok: true, sent: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok), remaining: pending.length - batch.length });
     return;
   }
+  // ---- Edition email (admin only) ----------------------------------------
+  // edition-status:  { action, editionId }            -> how many sent / still to send
+  // edition-preview: { action, letter?, to? }          -> sends a [Preview] copy to the given
+  //                                                       addresses (default millie@themagorium.com)
+  // edition-send:    { action, editionId, confirm:"SEND", letter? }
+  //                  -> sends to every active email subscriber who has not yet received
+  //                     this edition; each send is recorded so nobody gets it twice.
+  if (typeof body.action === "string" && body.action.startsWith("edition-")) {
+    if (!(await isAdminRequest(req))) { res.status(401).json({ ok: false, error: "Unauthorized." }); return; }
+    if (!kv) { res.status(503).json({ ok: false, error: "Database is not configured." }); return; }
+    if (!process.env.RESEND_API_KEY) { res.status(503).json({ ok: false, error: "RESEND_API_KEY is not set." }); return; }
+    const letter: EditionLetter = body.letter ?? NOVEMBER_2026_LETTER;
+    const bad = letterError(letter);
+    if (bad) { res.status(400).json({ ok: false, error: bad }); return; }
+
+    if (body.action === "edition-preview") {
+      const to = (Array.isArray(body.to) && body.to.length ? body.to : ["millie@themagorium.com"])
+        .map((e: unknown) => String(e).trim().toLowerCase()).filter((e: string) => EMAIL_RE.test(e)).slice(0, 5);
+      if (!to.length) { res.status(400).json({ ok: false, error: "Give at least one valid preview address." }); return; }
+      const results: { email: string; ok: boolean; error?: string }[] = [];
+      for (const email of to) {
+        if (results.length) await new Promise((done) => setTimeout(done, 600));
+        const u = await unsubscribeUrl(email);
+        const error = await sendWelcomeViaResend({ from: DEFAULT_FROM, to: email, replyTo: NOTIFY_TO, subject: `[Preview] ${letter.subject}`, html: editionHtml(letter, u), text: editionText(letter, u), headers: listUnsubscribeHeaders(u) });
+        results.push(error ? { email, ok: false, error } : { email, ok: true });
+      }
+      res.status(200).json({ ok: true, preview: results });
+      return;
+    }
+
+    const editionId = String(body.editionId || "").trim();
+    if (!/^\d{4}-\d{2}$/.test(editionId)) { res.status(400).json({ ok: false, error: "editionId must look like 2026-11." }); return; }
+    const all = (await kv.hgetall<unknown>(SUBSCRIBERS_KEY)) || {};
+    const sent = (await kv.hgetall<unknown>(EDITION_SENDS_KEY)) || {};
+    const active = Object.values(all).map(parseRecord).filter((r): r is SubscriberRecord => Boolean(r && r.email && !r.unsubscribed));
+    const pending = active.filter((r) => !sent[`${editionId}|${r.email}`]);
+    const already = active.length - pending.length;
+
+    if (body.action === "edition-status") {
+      res.status(200).json({ ok: true, editionId, activeSubscribers: active.length, alreadySent: already, stillToSend: pending.length });
+      return;
+    }
+
+    if (body.action === "edition-send") {
+      if (body.confirm !== "SEND") { res.status(400).json({ ok: false, error: 'Add confirm: "SEND" to send to subscribers.' }); return; }
+      const batch = pending.slice(0, EDITION_BATCH_MAX);
+      const messages = await Promise.all(batch.map(async (r) => {
+        const u = await unsubscribeUrl(r.email);
+        return { from: DEFAULT_FROM, to: [r.email], reply_to: NOTIFY_TO, subject: letter.subject, html: editionHtml(letter, u), text: editionText(letter, u), headers: listUnsubscribeHeaders(u) };
+      }));
+      let delivered: string[] = [];
+      let failure: string | undefined;
+      if (messages.length) {
+        try {
+          const response = await fetch("https://api.resend.com/emails/batch", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+            body: JSON.stringify(messages),
+          });
+          if (response.ok) delivered = batch.map((r) => r.email);
+          else failure = `Resend ${response.status}: ${(await response.text().catch(() => "")).slice(0, 300)}`;
+        } catch (error) { failure = error instanceof Error ? error.message : "Resend request failed."; }
+      }
+      const now = new Date().toISOString();
+      if (delivered.length) {
+        await kv.hset(EDITION_SENDS_KEY, Object.fromEntries(delivered.map((e) => [`${editionId}|${e}`, now])));
+        console.log(`[edition] ${editionId}: sent to ${delivered.length} subscribers`);
+      }
+      if (failure) console.error("[edition] send failed", failure);
+      res.status(failure ? 502 : 200).json({ ok: !failure, editionId, sent: delivered.length, alreadySent: already, remaining: pending.length - delivered.length, error: failure });
+      return;
+    }
+    res.status(400).json({ ok: false, error: "Unknown edition action." });
+    return;
+  }
+
   // Honeypot: real visitors never fill this hidden field.
   if (typeof body.website === "string" && body.website.trim()) { res.status(200).json({ ok: true }); return; }
   const contact = parseContact(String(body.contact ?? body.email ?? ""));

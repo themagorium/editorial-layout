@@ -1,5 +1,5 @@
 // The welcome email sent to every new email subscriber.
-// Georgia for the masthead and headline, Calibri 11pt for the text, in the
+// Georgia for the masthead and headline, Helvetica 11pt for the text, in the
 // website's indigo (#262065) and gold (#DBB870). Approved by Millie, Nov 2026.
 
 export const WELCOME_SUBJECT = "Welcome to The Magorium";
@@ -34,7 +34,7 @@ export function welcomeHtml(unsubscribeUrl: string): string {
 
           <!-- Body -->
           <tr>
-            <td style="padding:36px 40px 8px;font-family:Calibri,Helvetica,Arial,sans-serif;font-size:11pt;line-height:1.6;color:#1f1d2b;">
+            <td style="padding:36px 40px 8px;font-family:Helvetica,Arial,sans-serif;font-size:11pt;line-height:1.6;color:#1f1d2b;">
               <p style="margin:0 0 18px;font-family:Georgia,'Times New Roman',serif;font-size:17pt;line-height:1.3;color:#262065;font-weight:normal;">Thank you for subscribing to The Magorium.</p>
 
               <p style="margin:0 0 16px;">The Magorium is an editorial publication on the world's most remarkable events and the culture around them, from art fairs and fashion weeks to Formula&nbsp;1, sailing, equestrian sport and travel, and the ideas shaping global finance and technology.</p>
@@ -47,7 +47,7 @@ export function welcomeHtml(unsubscribeUrl: string): string {
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 30px;">
                 <tr>
                   <td style="background:#262065;border-radius:3px;">
-                    <a href="https://www.themagorium.com/" style="display:inline-block;padding:13px 28px;font-family:Calibri,Helvetica,Arial,sans-serif;font-size:11pt;color:#dbb870;text-decoration:none;letter-spacing:1px;">Read the current edition</a>
+                    <a href="https://www.themagorium.com/" style="display:inline-block;padding:13px 28px;font-family:Helvetica,Arial,sans-serif;font-size:11pt;color:#dbb870;text-decoration:none;letter-spacing:1px;">Read the current edition</a>
                   </td>
                 </tr>
               </table>
@@ -62,7 +62,7 @@ export function welcomeHtml(unsubscribeUrl: string): string {
 
           <!-- Footer -->
           <tr>
-            <td style="padding:20px 40px 30px;border-top:1px solid #e6e2da;font-family:Calibri,Helvetica,Arial,sans-serif;font-size:11pt;line-height:1.5;color:#8a847a;">
+            <td style="padding:20px 40px 30px;border-top:1px solid #e6e2da;font-family:Helvetica,Arial,sans-serif;font-size:11pt;line-height:1.5;color:#8a847a;">
               <p style="margin:0 0 8px;">You're receiving this email because you subscribed at <a href="https://www.themagorium.com/" style="color:#8a847a;">themagorium.com</a>.</p>
               <p style="margin:0;white-space:nowrap;">The&nbsp;Magorium</p>
               <p style="margin:0 0 8px;white-space:nowrap;">San&nbsp;Francisco&nbsp;·&nbsp;New&nbsp;York&nbsp;·&nbsp;Zürich</p>

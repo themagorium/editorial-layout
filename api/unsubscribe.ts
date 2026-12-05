@@ -12,7 +12,7 @@ function first(v: unknown): string { return (Array.isArray(v) ? v[0] : v as stri
 
 function page(title: string, message: string): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · The Magorium</title><meta name="robots" content="noindex"></head>
-<body style="margin:0;background:#262065;font-family:Calibri,Helvetica,Arial,sans-serif;color:#f3f1ed;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box">
+<body style="margin:0;background:#262065;font-family:Helvetica,Arial,sans-serif;color:#f3f1ed;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box">
 <div style="max-width:520px;text-align:center">
 <div style="font-family:Georgia,'Times New Roman',serif;font-size:28px;letter-spacing:2px"><span>THE </span><span style="color:#dbb870">MAGORIUM</span></div>
 <div style="font-family:Georgia,serif;font-size:10px;letter-spacing:4px;color:#dbb870;margin:8px 0 36px">WHERE CURATED BECOMES LEGEND</div>

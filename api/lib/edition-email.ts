@@ -1,6 +1,6 @@
 // The "latest edition" email sent to subscribers when a new edition goes live.
 // Same design as the welcome email (welcome-email.ts): Georgia masthead and
-// headline, Calibri 11pt text, indigo #262065 and gold #DBB870, warm stone
+// headline, Helvetica 11pt text, indigo #262065 and gold #DBB870, warm stone
 // grey footer. Wording approved by Millie, Dec 2026.
 
 export type EditionStory = { title: string; blurb: string };
@@ -46,7 +46,7 @@ function missedBlock(l: EditionLetter): string {
   const m = l.missed;
   return `
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 26px;border-top:1px solid #e6e2da;">
-                <tr><td style="padding:18px 0 0;font-family:Calibri,Helvetica,Arial,sans-serif;font-size:11pt;line-height:1.55;color:#1f1d2b;">
+                <tr><td style="padding:18px 0 0;font-family:Helvetica,Arial,sans-serif;font-size:11pt;line-height:1.55;color:#1f1d2b;">
                   <p style="margin:0 0 8px;font-family:Georgia,'Times New Roman',serif;font-size:11pt;letter-spacing:1px;color:#262065;">IN CASE YOU MISSED IT</p>${m ? `
                   <p style="margin:0 0 6px;"><strong style="color:#262065;">${esc(m.label)}</strong>${m.text ? `: ${esc(m.text)}` : ""}</p>
                   <p style="margin:0 0 6px;"><a href="${esc(m.url)}" style="color:#262065;text-decoration:underline;">Read ${esc(m.label)} &rarr;</a></p>` : ""}${l.archiveUrl ? `
@@ -64,7 +64,7 @@ export function editionHtml(l: EditionLetter, unsubscribeUrl: string): string {
   const pick = (s: EditionStory) => `
                 <tr>
                   <td valign="top" style="padding:0 10px 10px 0;color:#dbb870;font-family:Georgia,'Times New Roman',serif;">&#9670;</td>
-                  <td style="padding:0 0 10px;font-family:Calibri,Helvetica,Arial,sans-serif;font-size:11pt;line-height:1.55;color:#1f1d2b;"><strong style="color:#262065;">${esc(s.title)}</strong> ${esc(s.blurb)}</td>
+                  <td style="padding:0 0 10px;font-family:Helvetica,Arial,sans-serif;font-size:11pt;line-height:1.55;color:#1f1d2b;"><strong style="color:#262065;">${esc(s.title)}</strong> ${esc(s.blurb)}</td>
                 </tr>`;
   return `<!doctype html>
 <html lang="en">
@@ -95,7 +95,7 @@ export function editionHtml(l: EditionLetter, unsubscribeUrl: string): string {
 
           <!-- Body -->
           <tr>
-            <td style="padding:36px 40px 8px;font-family:Calibri,Helvetica,Arial,sans-serif;font-size:11pt;line-height:1.6;color:#1f1d2b;">
+            <td style="padding:36px 40px 8px;font-family:Helvetica,Arial,sans-serif;font-size:11pt;line-height:1.6;color:#1f1d2b;">
               <p style="margin:0 0 18px;font-family:Georgia,'Times New Roman',serif;font-size:17pt;line-height:1.3;color:#262065;font-weight:normal;">${esc(l.heading)}</p>
 
               <p style="margin:0 0 24px;">${esc(l.intro)}</p>
@@ -109,7 +109,7 @@ ${l.features.map(feature).join("")}
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 30px;">
                 <tr>
                   <td style="background:#262065;border-radius:3px;">
-                    <a href="${esc(l.url)}" style="display:inline-block;padding:13px 28px;font-family:Calibri,Helvetica,Arial,sans-serif;font-size:11pt;color:#dbb870;text-decoration:none;letter-spacing:1px;">${esc(l.buttonLabel)}</a>
+                    <a href="${esc(l.url)}" style="display:inline-block;padding:13px 28px;font-family:Helvetica,Arial,sans-serif;font-size:11pt;color:#dbb870;text-decoration:none;letter-spacing:1px;">${esc(l.buttonLabel)}</a>
                   </td>
                 </tr>
               </table>
@@ -125,7 +125,7 @@ ${missedBlock(l)}
 
           <!-- Footer -->
           <tr>
-            <td style="padding:20px 40px 30px;border-top:1px solid #e6e2da;font-family:Calibri,Helvetica,Arial,sans-serif;font-size:11pt;line-height:1.5;color:#8a847a;">
+            <td style="padding:20px 40px 30px;border-top:1px solid #e6e2da;font-family:Helvetica,Arial,sans-serif;font-size:11pt;line-height:1.5;color:#8a847a;">
               <p style="margin:0 0 8px;">You're receiving this email because you subscribed at <a href="https://www.themagorium.com/" style="color:#8a847a;">themagorium.com</a>.</p>
               <p style="margin:0;white-space:nowrap;">The&nbsp;Magorium</p>
               <p style="margin:0 0 8px;white-space:nowrap;">San&nbsp;Francisco&nbsp;·&nbsp;New&nbsp;York&nbsp;·&nbsp;Zürich</p>

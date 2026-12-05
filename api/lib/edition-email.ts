@@ -89,7 +89,7 @@ export function editionHtml(l: EditionLetter, unsubscribeUrl: string): string {
               <div style="font-family:Georgia,'Times New Roman',serif;font-size:18pt;line-height:1.1;letter-spacing:2px;font-weight:normal;">
                 <span style="color:#ffffff;">THE </span><span style="color:#dbb870;">MAGORIUM</span>
               </div>
-              <div style="font-family:Georgia,'Times New Roman',serif;font-size:6.5pt;letter-spacing:3px;color:#dbb870;padding-top:5px;">WHERE CURATED BECOMES LEGEND</div>
+              <div style="font-family:Georgia,'Times New Roman',serif;font-size:8.5pt;letter-spacing:3px;color:#dbb870;padding-top:6px;">WHERE CURATED BECOMES LEGEND</div>
             </td>
           </tr>
 

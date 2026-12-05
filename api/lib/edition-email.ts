@@ -58,13 +58,17 @@ function missedBlock(l: EditionLetter): string {
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
 
 export function editionHtml(l: EditionLetter, unsubscribeUrl: string): string {
+  // Each feature: a short gold rule, a Georgia headline, then a quieter line of text.
   const feature = (s: EditionStory) => `
-              <p style="margin:0 0 4px;font-family:Georgia,'Times New Roman',serif;font-size:13pt;line-height:1.35;color:#262065;">${esc(s.title)}</p>
-              <p style="margin:0 0 20px;">${esc(s.blurb)}</p>`;
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 30px;">
+                <tr><td style="padding:0 0 12px;"><div style="width:36px;height:1px;background:#dbb870;line-height:1px;font-size:1px;">&nbsp;</div></td></tr>
+                <tr><td style="padding:0 0 8px;font-family:Georgia,'Times New Roman',serif;font-size:16pt;line-height:1.25;color:#262065;">${esc(s.title)}</td></tr>
+                <tr><td style="font-family:Helvetica,Arial,sans-serif;font-size:10.5pt;line-height:1.6;color:#55526a;">${esc(s.blurb)}</td></tr>
+              </table>`;
   const pick = (s: EditionStory) => `
                 <tr>
                   <td valign="top" style="padding:0 10px 10px 0;color:#dbb870;font-family:Georgia,'Times New Roman',serif;">&#9670;</td>
-                  <td style="padding:0 0 10px;font-family:Helvetica,Arial,sans-serif;font-size:11pt;line-height:1.55;color:#1f1d2b;"><strong style="color:#262065;">${esc(s.title)}</strong> ${esc(s.blurb)}</td>
+                  <td style="padding:0 0 12px;font-family:Helvetica,Arial,sans-serif;font-size:10.5pt;line-height:1.6;color:#55526a;"><span style="font-family:Georgia,'Times New Roman',serif;font-size:12pt;color:#262065;">${esc(s.title)}</span> ${esc(s.blurb)}</td>
                 </tr>`;
   return `<!doctype html>
 <html lang="en">
@@ -98,7 +102,7 @@ export function editionHtml(l: EditionLetter, unsubscribeUrl: string): string {
             <td style="padding:36px 40px 8px;font-family:Helvetica,Arial,sans-serif;font-size:11pt;line-height:1.6;color:#1f1d2b;">
               <p style="margin:0 0 18px;font-family:Georgia,'Times New Roman',serif;font-size:17pt;line-height:1.3;color:#262065;font-weight:normal;">${esc(l.heading)}</p>
 
-              <p style="margin:0 0 24px;">${esc(l.intro)}</p>
+              <p style="margin:0 0 32px;">${esc(l.intro)}</p>
 ${l.features.map(feature).join("")}
 
               <p style="margin:6px 0 12px;font-family:Georgia,'Times New Roman',serif;font-size:11pt;letter-spacing:1px;color:#262065;">ALSO IN THIS EDITION, OUR EDITOR'S PICKS</p>

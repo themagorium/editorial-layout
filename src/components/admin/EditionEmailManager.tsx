@@ -126,6 +126,7 @@ export default function EditionEmailManager({ heroes, articles, editions, draftE
         <div><label className={label}>Inbox preview line</label><input className={input} value={letter.preview} onChange={(e) => set("preview", e.target.value)} /></div>
         <div><label className={label}>Heading</label><input className={input} value={letter.heading} onChange={(e) => set("heading", e.target.value)} /></div>
         <div><label className={label}>Opening line</label><textarea className={input} rows={3} placeholder="e.g. As the year draws to a close, this edition travels from…" value={letter.intro} onChange={(e) => set("intro", e.target.value)} /></div>
+        <div><label className={label}>Closing greeting (centered under your signature, optional)</label><input className={input} value={letter.closing || ""} onChange={(e) => set("closing", e.target.value)} /></div>
 
         <div className="space-y-3">
           <p className={label}>Feature stories</p>

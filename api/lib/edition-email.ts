@@ -18,6 +18,8 @@ export type EditionLetter = {
   missed?: { label: string; text: string; url: string } | null;
   /** Optional "Browse the archive" link. */
   archiveUrl?: string | null;
+  /** Optional greeting, centered beneath the signature. */
+  closing?: string | null;
 };
 
 /** The letter for the November 2026 edition, as approved on Dec 2, 2026. */
@@ -123,7 +125,8 @@ ${missedBlock(l)}
               <img src="https://www.themagorium.com/email/signature-millie-v2.png" width="140" height="103" alt="Millie" style="display:block;width:140px;height:auto;margin:0 0 6px -6px;border:0;outline:none;text-decoration:none;">
               <p style="margin:0;font-weight:bold;color:#262065;">Millie Sealana</p>
               <p style="margin:0;">Editor-in-Chief</p>
-              <p style="margin:0 0 32px;white-space:nowrap;">The&nbsp;Magorium</p>
+              <p style="margin:0 0 32px;white-space:nowrap;">The&nbsp;Magorium</p>${l.closing?.trim() ? `
+              <p align="center" style="margin:0 0 34px;text-align:center;font-family:Georgia,'Times New Roman',serif;font-size:14pt;line-height:1.4;color:#262065;">${esc(l.closing.trim())}</p>` : ""}
             </td>
           </tr>
 
@@ -164,6 +167,7 @@ export function editionText(l: EditionLetter, unsubscribeUrl: string): string {
     "Millie Sealana",
     "Editor-in-Chief",
     "The Magorium",
+    ...(l.closing?.trim() ? ["", l.closing.trim()] : []),
     "",
     "--",
     "You're receiving this email because you subscribed at themagorium.com.",
@@ -181,6 +185,7 @@ export function letterError(l: unknown): string | null {
     if (typeof x[k] !== "string" || !x[k]!.trim()) return `Letter is missing "${k}".`;
   }
   if (!/^https:\/\/(www\.)?themagorium\.com\//.test(x.url as string)) return "The button must link to themagorium.com.";
+  if (x.closing != null && typeof x.closing !== "string") return "The closing greeting must be text.";
   const okList = (v: unknown) => Array.isArray(v) && v.every((s) => s && typeof s.title === "string" && typeof s.blurb === "string");
   if (!okList(x.features) || !(x.features as unknown[]).length) return "Letter needs at least one feature.";
   if (!okList(x.picks)) return "Editor's Picks are malformed.";

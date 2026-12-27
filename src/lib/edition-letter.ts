@@ -12,6 +12,8 @@ import type { EditionLetter, EditionStory } from "../../api/lib/edition-email";
 export const SITE = "https://www.themagorium.com";
 export const DRAFT_KEY = (edition: string) => `magorium_edition_letter_${edition}`;
 
+const DECEMBER_CLOSING = "Happy Holidays and all our best wishes for 2027!";
+
 export function clean(text: string | undefined): string {
   return (text || "")
     .replace(/[*_#>`]+/g, "")
@@ -75,7 +77,8 @@ export function buildLetter(edition: string, heroes: HeroItem[], articles: Artic
   };
   if (edition === "2026-12") {
     letter.preview = "The Guggenheim Abu Dhabi opens, CHI Geneva turns 100 and the Nobel Prizes mark 125 years.";
-    letter.intro = "As the year comes to a close, our December edition travels from Abu Dhabi to Geneva, Stockholm and Oslo, celebrating a museum two decades in the making, a century in the saddle and 125 years of the Nobel Prizes. Happy Holidays and all our best wishes for 2027!";
+    letter.intro = "As the year comes to a close, our December edition travels from Abu Dhabi to Geneva, Stockholm and Oslo, celebrating a museum two decades in the making, a century in the saddle and 125 years of the Nobel Prizes.";
+    letter.closing = DECEMBER_CLOSING;
     letter.picks = letter.picks.map((p) => p.title.startsWith("The Inference Economy")
       ? { title: "The Inference Economy.", blurb: "The global AI economy enters 2027 amid unprecedented investment and industrial transformation." }
       : p);
@@ -88,8 +91,13 @@ export function loadDraft(edition: string): EditionLetter | null {
     const raw = localStorage.getItem(DRAFT_KEY(edition));
     if (!raw) return null;
     const draft = JSON.parse(raw) as EditionLetter;
-    // Drafts saved before Millie's December greeting was added.
-    if (edition === "2026-12" && draft.intro) draft.intro = draft.intro.replace("We wish you and your loved ones a wonderful holiday season.", "Happy Holidays and all our best wishes for 2027!");
+    // Drafts saved while the December greeting was still in the opening line.
+    if (edition === "2026-12" && draft.closing === undefined) {
+      draft.intro = (draft.intro || "")
+        .replace("We wish you and your loved ones a wonderful holiday season.", "")
+        .replace(DECEMBER_CLOSING, "").trim();
+      draft.closing = DECEMBER_CLOSING;
+    }
     return draft;
   } catch {
     return null;

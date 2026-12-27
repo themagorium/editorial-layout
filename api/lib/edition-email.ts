@@ -126,7 +126,7 @@ ${missedBlock(l)}
               <p style="margin:0;font-weight:bold;color:#262065;">Millie Sealana</p>
               <p style="margin:0;">Editor-in-Chief</p>
               <p style="margin:0 0 32px;white-space:nowrap;">The&nbsp;Magorium</p>${l.closing?.trim() ? `
-              <p align="center" style="margin:0 0 34px;text-align:center;font-family:Georgia,'Times New Roman',serif;font-size:14pt;line-height:1.4;color:#262065;">${esc(l.closing.trim())}</p>` : ""}
+              <p align="center" style="margin:0 auto 34px;max-width:400px;text-align:center;font-family:Georgia,'Times New Roman',serif;font-size:14pt;line-height:1.45;color:#0b5d3b;">${esc(l.closing.trim())}</p>` : ""}
             </td>
           </tr>
 

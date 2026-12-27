@@ -12,7 +12,8 @@ import type { EditionLetter, EditionStory } from "../../api/lib/edition-email";
 export const SITE = "https://www.themagorium.com";
 export const DRAFT_KEY = (edition: string) => `magorium_edition_letter_${edition}`;
 
-const DECEMBER_CLOSING = "Happy Holidays and all our best wishes for 2027!";
+const DECEMBER_CLOSING = "Wishing you and your families a wonderful holiday season and our best wishes for 2027.";
+const EARLIER_DECEMBER_CLOSING = "Happy Holidays and all our best wishes for 2027!";
 
 export function clean(text: string | undefined): string {
   return (text || "")
@@ -95,9 +96,10 @@ export function loadDraft(edition: string): EditionLetter | null {
     if (edition === "2026-12" && draft.closing === undefined) {
       draft.intro = (draft.intro || "")
         .replace("We wish you and your loved ones a wonderful holiday season.", "")
-        .replace(DECEMBER_CLOSING, "").trim();
+        .replace(EARLIER_DECEMBER_CLOSING, "").trim();
       draft.closing = DECEMBER_CLOSING;
     }
+    if (edition === "2026-12" && draft.closing === EARLIER_DECEMBER_CLOSING) draft.closing = DECEMBER_CLOSING;
     return draft;
   } catch {
     return null;

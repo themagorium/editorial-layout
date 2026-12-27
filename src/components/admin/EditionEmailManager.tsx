@@ -88,6 +88,7 @@ export default function EditionEmailManager({ heroes, articles, editions, draftE
       for (let round = 0; round < 1000; round++) {
         const r = await call({ action: "edition-send", editionId: edition, confirm: "SEND", letter });
         total += r.sent || 0;
+        if (r.copyError) toast.error("Subscribers were emailed, but your copy to millie@themagorium.com failed.");
         setProgress(r.remaining ? `Sent ${total.toLocaleString()} · ${Number(r.remaining).toLocaleString()} to go…` : "");
         if (!r.remaining || !r.sent) break;
       }
@@ -115,7 +116,7 @@ export default function EditionEmailManager({ heroes, articles, editions, draftE
             {status.alreadySent > 0
               ? <span className="text-emerald-400">✓ Sent to {status.alreadySent} of {status.activeSubscribers} subscribers.</span>
               : <span>Not sent yet.</span>}{" "}
-            <span className="text-muted-foreground">{status.stillToSend} still to receive it.</span>
+            <span className="text-muted-foreground">{status.stillToSend} still to receive it. A copy always goes to millie@themagorium.com.</span>
           </div>
         )}
 

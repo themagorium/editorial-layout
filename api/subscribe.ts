@@ -221,6 +221,7 @@ async function sendWelcome(kv: Kv | null, field: string, email: string): Promise
 }
 
 const EDITION_SENDS_KEY = "magorium:edition-sends:v1"; // per edition: "<key>:<editionId>" hash of email -> sent time
+const EDITION_COPY_TO = "millie@themagorium.com"; // always receives a copy of every edition email
 const EDITION_BATCH_MAX = 100; // Resend's batch limit
 
 function listUnsubscribeHeaders(u: string): Record<string, string> {
@@ -439,7 +440,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
       if (delivered.length) console.log(`[edition] ${editionId}: sent to ${delivered.length} subscribers`);
       if (failure) console.error("[edition] send failed", failure);
-      res.status(failure ? 502 : 200).json({ ok: !failure, editionId, sent: delivered.length, alreadySent: already, remaining: pending.length - delivered.length, error: failure });
+      // Millie always gets a copy, once per edition, even if she is not on the
+      // subscriber list. A failed copy never blocks or repeats the subscriber send.
+      const copyField = `copy:${EDITION_COPY_TO}`;
+      const onList = active.some((r) => r.email === EDITION_COPY_TO);
+      let copyError: string | undefined;
+      if (delivered.length && !onList && !sentSet.has(copyField)) {
+        await new Promise((done) => setTimeout(done, 600));
+        const u = await unsubscribeUrl(EDITION_COPY_TO);
+        copyError = (await sendWelcomeViaResend({ from: DEFAULT_FROM, to: EDITION_COPY_TO, replyTo: NOTIFY_TO, subject: letter.subject, html: editionHtml(letter, u), text: editionText(letter, u), headers: listUnsubscribeHeaders(u) })) || undefined;
+        if (copyError) console.error("[edition] copy to Millie failed", copyError);
+        else await kv.hset(sendsKey, { [copyField]: new Date().toISOString() });
+      }
+      res.status(failure ? 502 : 200).json({ ok: !failure, editionId, sent: delivered.length, alreadySent: already, remaining: pending.length - delivered.length, error: failure, copyError });
       return;
     }
     res.status(400).json({ ok: false, error: "Unknown edition action." });

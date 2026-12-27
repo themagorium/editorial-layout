@@ -20,6 +20,10 @@ export type EditionLetter = {
   archiveUrl?: string | null;
   /** Optional greeting, centered above the sign-off. */
   closing?: string | null;
+  /** Sign-off above the signature; "With warm regards," when empty. */
+  signoff?: string | null;
+  /** Deep gold signature, name and footer instead of indigo and grey. */
+  goldSignature?: boolean;
 };
 
 /** The letter for the November 2026 edition, as approved on Dec 2, 2026. */
@@ -59,7 +63,13 @@ function missedBlock(l: EditionLetter): string {
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
 
+const DEFAULT_SIGNOFF = "With warm regards,";
+
 export function editionHtml(l: EditionLetter, unsubscribeUrl: string): string {
+  const gold = l.goldSignature === true;
+  const signColor = gold ? "#8f6a0e" : "#262065"; // deep gold, still readable on white
+  const lineColor = gold ? "color:#8f6a0e;" : "";
+  const footColor = gold ? "#8f6a0e" : "#8a847a";
   // Each feature: a short gold rule, a Georgia headline, then a quieter line of text.
   const feature = (s: EditionStory) => `
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 30px;">
@@ -122,21 +132,21 @@ ${l.features.map(feature).join("")}
 ${missedBlock(l)}${l.closing?.trim() ? `
               <p align="center" style="margin:10px auto 36px;max-width:500px;text-align:center;font-family:Georgia,'Times New Roman',serif;font-size:18pt;font-weight:bold;line-height:1.4;color:#0b5d3b;">${esc(l.closing.trim())}</p>` : ""}
 
-              <p style="margin:0 0 4px;">With warm regards,</p>
-              <img src="https://www.themagorium.com/email/signature-millie-v2.png" width="140" height="103" alt="Millie" style="display:block;width:140px;height:auto;margin:0 0 6px -6px;border:0;outline:none;text-decoration:none;">
-              <p style="margin:0;font-weight:bold;color:#262065;">Millie Sealana</p>
-              <p style="margin:0;">Editor-in-Chief</p>
-              <p style="margin:0 0 32px;white-space:nowrap;">The&nbsp;Magorium</p>
+              <p style="margin:0 0 4px;${lineColor}">${esc(l.signoff?.trim() || DEFAULT_SIGNOFF)}</p>
+              <img src="https://www.themagorium.com/email/${gold ? "signature-millie-gold.png" : "signature-millie-v2.png"}" width="140" height="103" alt="Millie" style="display:block;width:140px;height:auto;margin:0 0 6px -6px;border:0;outline:none;text-decoration:none;">
+              <p style="margin:0;font-weight:bold;color:${signColor};">Millie Sealana</p>
+              <p style="margin:0;${lineColor}">Editor-in-Chief</p>
+              <p style="margin:0 0 32px;white-space:nowrap;${lineColor}">The&nbsp;Magorium</p>
             </td>
           </tr>
 
           <!-- Footer -->
           <tr>
-            <td style="padding:20px 40px 30px;border-top:1px solid #e6e2da;font-family:Helvetica,Arial,sans-serif;font-size:11pt;line-height:1.5;color:#8a847a;">
-              <p style="margin:0 0 8px;">You're receiving this email because you subscribed at <a href="https://www.themagorium.com/" style="color:#8a847a;">themagorium.com</a>.</p>
+            <td style="padding:20px 40px 30px;border-top:1px solid #e6e2da;font-family:Helvetica,Arial,sans-serif;font-size:11pt;line-height:1.5;color:${footColor};">
+              <p style="margin:0 0 8px;">You're receiving this email because you subscribed at <a href="https://www.themagorium.com/" style="color:${footColor};">themagorium.com</a>.</p>
               <p style="margin:0;white-space:nowrap;">The&nbsp;Magorium</p>
               <p style="margin:0 0 8px;white-space:nowrap;">San&nbsp;Francisco&nbsp;·&nbsp;New&nbsp;York&nbsp;·&nbsp;Zürich</p>
-              <p style="margin:0;"><a href="${unsubscribeUrl}" style="color:#262065;text-decoration:underline;">Unsubscribe</a></p>
+              <p style="margin:0;"><a href="${unsubscribeUrl}" style="color:${signColor};text-decoration:underline;">Unsubscribe</a></p>
             </td>
           </tr>
 
@@ -163,7 +173,7 @@ export function editionText(l: EditionLetter, unsubscribeUrl: string): string {
     `${l.buttonLabel}: ${l.url}`,
     "",
     ...(l.closing?.trim() ? [l.closing.trim(), ""] : []),
-    "With warm regards,",
+    l.signoff?.trim() || DEFAULT_SIGNOFF,
     "",
     "Millie Sealana",
     "Editor-in-Chief",
@@ -185,6 +195,7 @@ export function letterError(l: unknown): string | null {
     if (typeof x[k] !== "string" || !x[k]!.trim()) return `Letter is missing "${k}".`;
   }
   if (!/^https:\/\/(www\.)?themagorium\.com\//.test(x.url as string)) return "The button must link to themagorium.com.";
+  if (x.signoff != null && typeof x.signoff !== "string") return "The sign-off must be text.";
   if (x.closing != null && typeof x.closing !== "string") return "The closing greeting must be text.";
   const okList = (v: unknown) => Array.isArray(v) && v.every((s) => s && typeof s.title === "string" && typeof s.blurb === "string");
   if (!okList(x.features) || !(x.features as unknown[]).length) return "Letter needs at least one feature.";

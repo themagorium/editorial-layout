@@ -80,6 +80,8 @@ export function buildLetter(edition: string, heroes: HeroItem[], articles: Artic
     letter.preview = "The Guggenheim Abu Dhabi opens, CHI Geneva turns 100 and the Nobel Prizes mark 125 years.";
     letter.intro = "As the year comes to a close, our December edition travels from Abu Dhabi to Geneva, Stockholm and Oslo, celebrating a museum two decades in the making, a century in the saddle and 125 years of the Nobel Prizes.";
     letter.closing = DECEMBER_CLOSING;
+    letter.signoff = "Best regards,";
+    letter.goldSignature = true;
     letter.picks = letter.picks.map((p) => p.title.startsWith("The Inference Economy")
       ? { title: "The Inference Economy.", blurb: "The global AI economy enters 2027 amid unprecedented investment and industrial transformation." }
       : p);
@@ -100,6 +102,10 @@ export function loadDraft(edition: string): EditionLetter | null {
       draft.closing = DECEMBER_CLOSING;
     }
     if (edition === "2026-12" && draft.closing === EARLIER_DECEMBER_CLOSING) draft.closing = DECEMBER_CLOSING;
+    if (edition === "2026-12" && draft.signoff === undefined) {
+      draft.signoff = "Best regards,";
+      draft.goldSignature = true;
+    }
     return draft;
   } catch {
     return null;

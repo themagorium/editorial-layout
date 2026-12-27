@@ -127,6 +127,10 @@ export default function EditionEmailManager({ heroes, articles, editions, draftE
         <div><label className={label}>Heading</label><input className={input} value={letter.heading} onChange={(e) => set("heading", e.target.value)} /></div>
         <div><label className={label}>Opening line</label><textarea className={input} rows={3} placeholder="e.g. As the year draws to a close, this edition travels from…" value={letter.intro} onChange={(e) => set("intro", e.target.value)} /></div>
         <div><label className={label}>Closing greeting (centered above your signature, optional)</label><input className={input} value={letter.closing || ""} onChange={(e) => set("closing", e.target.value)} /></div>
+        <div>
+          <label className={label}>Sign-off</label><input className={input} placeholder="With warm regards," value={letter.signoff || ""} onChange={(e) => set("signoff", e.target.value)} />
+          <label className="mt-2 flex items-center gap-2 text-sm text-muted-foreground font-sans"><input type="checkbox" checked={letter.goldSignature === true} onChange={(e) => set("goldSignature", e.target.checked)} />Gold signature and footer</label>
+        </div>
 
         <div className="space-y-3">
           <p className={label}>Feature stories</p>

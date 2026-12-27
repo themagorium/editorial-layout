@@ -3,6 +3,10 @@
 // headline, Helvetica 11pt text, indigo #262065 and gold #DBB870, warm stone
 // grey footer. Wording approved by Millie, Dec 2026.
 
+/** Raise this when the email design changes: an admin page left open on an older
+ *  design is then told to refresh instead of sending an outdated letter. */
+export const LETTER_VERSION = 2;
+
 export type EditionStory = { title: string; blurb: string };
 
 export type EditionLetter = {

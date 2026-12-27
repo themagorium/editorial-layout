@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Send, Eye, RotateCcw } from "lucide-react";
 import { getAdminPublishToken } from "@/lib/admin-auth";
 import { formatEditionLabel } from "@/lib/content-store";
 import type { HeroItem, Article } from "@/lib/content-store";
-import { editionHtml, type EditionLetter, type EditionStory } from "../../../api/lib/edition-email";
-import { buildLetter, loadDraft, saveDraft } from "@/lib/edition-letter";
+import { LETTER_VERSION, editionHtml, type EditionLetter, type EditionStory } from "../../../api/lib/edition-email";
+import { buildLetter, clearDraft, loadDraft, saveDraft } from "@/lib/edition-letter";
 
 // Admin tab: write, preview and send the "latest edition" email to subscribers.
 // The letter is filled in from the chosen edition's stories and can be edited
@@ -20,7 +20,7 @@ async function call(body: Record<string, unknown>) {
   const response = await fetch("/api/subscribe", {
     method: "POST",
     headers: { Authorization: `Bearer ${getAdminPublishToken()}`, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ ...body, letterVersion: LETTER_VERSION }),
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || payload.ok === false) throw new Error(payload.error || `Request failed (${response.status}). Sign out and back in.`);
@@ -45,15 +45,19 @@ export default function EditionEmailManager({ heroes, articles, editions, draftE
   const fresh = useCallback(() => buildLetter(edition, heroes, articles, liveEditions, edition === latestLive), [edition, heroes, articles, liveEditions, latestLive]);
   // A saved draft with no opening line falls back to the prepared letter.
   const startingLetter = () => { const d = loadDraft(edition); return d?.intro?.trim() ? d : fresh(); };
-  const [letter, setLetter] = useState<EditionLetter>(() => startingLetter());
+  const [letter, setLetterState] = useState<EditionLetter>(() => startingLetter());
+  // Only letters Millie has edited are saved in the browser; an untouched one is
+  // always rebuilt, so it can never go out of date.
+  const edited = useRef(false);
+  const setLetter = (v: EditionLetter | ((l: EditionLetter) => EditionLetter)) => { edited.current = true; setLetterState(v); };
   const [status, setStatus] = useState<Status | null>(null);
   const [previewTo, setPreviewTo] = useState("msealana@gmail.com, millie@themagorium.com");
   const [busy, setBusy] = useState<"" | "preview" | "send">("");
   const [confirming, setConfirming] = useState(false);
   const [progress, setProgress] = useState("");
 
-  useEffect(() => { setLetter(startingLetter()); setConfirming(false); }, [edition]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (edition) saveDraft(edition, letter); }, [edition, letter]);
+  useEffect(() => { edited.current = false; setLetterState(startingLetter()); setConfirming(false); }, [edition]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (edition && edited.current) saveDraft(edition, letter); }, [edition, letter]);
 
   const refreshStatus = useCallback(async () => {
     if (!edition) return;
@@ -110,7 +114,7 @@ export default function EditionEmailManager({ heroes, articles, editions, draftE
             <h3 className="text-lg font-semibold text-foreground">Edition email: {formatEditionLabel(edition)}</h3>
             <p className="text-sm text-muted-foreground font-sans">Choose the edition with “Current Edition” above. The letter fills in from its stories; edit anything before sending.</p>
           </div>
-          <button type="button" onClick={() => setLetter(fresh())} className="flex items-center gap-2 px-3 py-2 text-xs border border-border rounded text-muted-foreground hover:text-foreground"><RotateCcw className="w-3.5 h-3.5" />Refill from edition</button>
+          <button type="button" onClick={() => { edited.current = false; clearDraft(edition); setLetterState(fresh()); }} className="flex items-center gap-2 px-3 py-2 text-xs border border-border rounded text-muted-foreground hover:text-foreground"><RotateCcw className="w-3.5 h-3.5" />Refill from edition</button>
         </div>
 
         {status && (

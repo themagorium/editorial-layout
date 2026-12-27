@@ -4,7 +4,7 @@ import { buildXlsx } from "./lib/xlsx.js";
 import { isSmtpConfigured, sendSmtp } from "./lib/smtp.js";
 import { WELCOME_SUBJECT, welcomeHtml, welcomeText } from "./lib/welcome-email.js";
 import { unsubscribeUrl } from "./lib/unsubscribe-token.js";
-import { NOVEMBER_2026_LETTER, editionHtml, editionText, letterError, type EditionLetter } from "./lib/edition-email.js";
+import { LETTER_VERSION, NOVEMBER_2026_LETTER, editionHtml, editionText, letterError, type EditionLetter } from "./lib/edition-email.js";
 
 // Newsletter sign-ups from the "Stay in the Loop" box.
 //
@@ -371,6 +371,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!(await isAdminRequest(req))) { res.status(401).json({ ok: false, error: "Unauthorized." }); return; }
     if (!kv) { res.status(503).json({ ok: false, error: "Database is not configured." }); return; }
     if (!process.env.RESEND_API_KEY) { res.status(503).json({ ok: false, error: "RESEND_API_KEY is not set." }); return; }
+    if (body.letter && body.letterVersion !== LETTER_VERSION) {
+      res.status(409).json({ ok: false, error: "This admin page is out of date, so nothing was sent. Refresh the page and try again." });
+      return;
+    }
     const letter: EditionLetter = body.letter ?? NOVEMBER_2026_LETTER;
     const bad = letterError(letter);
     if (bad) { res.status(400).json({ ok: false, error: bad }); return; }

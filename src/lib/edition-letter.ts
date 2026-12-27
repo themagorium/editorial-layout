@@ -10,10 +10,9 @@ import type { EditionLetter, EditionStory } from "../../api/lib/edition-email";
 // Builds the default "latest edition" letter from an edition's stories.
 
 export const SITE = "https://www.themagorium.com";
-export const DRAFT_KEY = (edition: string) => `magorium_edition_letter_${edition}`;
+export const DRAFT_KEY = (edition: string) => `magorium_edition_letter_v2_${edition}`;
 
 const DECEMBER_CLOSING = "Wishing you and your families a wonderful holiday season and our best wishes for 2027.";
-const EARLIER_DECEMBER_CLOSING = "Happy Holidays and all our best wishes for 2027!";
 
 export function clean(text: string | undefined): string {
   return (text || "")
@@ -94,18 +93,6 @@ export function loadDraft(edition: string): EditionLetter | null {
     const raw = localStorage.getItem(DRAFT_KEY(edition));
     if (!raw) return null;
     const draft = JSON.parse(raw) as EditionLetter;
-    // Drafts saved while the December greeting was still in the opening line.
-    if (edition === "2026-12" && draft.closing === undefined) {
-      draft.intro = (draft.intro || "")
-        .replace("We wish you and your loved ones a wonderful holiday season.", "")
-        .replace(EARLIER_DECEMBER_CLOSING, "").trim();
-      draft.closing = DECEMBER_CLOSING;
-    }
-    if (edition === "2026-12" && draft.closing === EARLIER_DECEMBER_CLOSING) draft.closing = DECEMBER_CLOSING;
-    if (edition === "2026-12" && draft.signoff === undefined) {
-      draft.signoff = "Best regards,";
-      draft.goldSignature = true;
-    }
     return draft;
   } catch {
     return null;
@@ -116,3 +103,6 @@ export function saveDraft(edition: string, letter: EditionLetter) {
   try { localStorage.setItem(DRAFT_KEY(edition), JSON.stringify(letter)); } catch { /* storage unavailable */ }
 }
 
+export function clearDraft(edition: string) {
+  try { localStorage.removeItem(DRAFT_KEY(edition)); } catch { /* storage unavailable */ }
+}

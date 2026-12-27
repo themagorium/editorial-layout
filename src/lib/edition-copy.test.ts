@@ -9,15 +9,16 @@ vi.mock("../../api/lib/admin-auth-store.js", () => ({ isAdminRequest: async () =
 vi.mock("../../api/lib/unsubscribe-token.js", () => ({ unsubscribeUrl: async (e: string) => `https://x.test/u?e=${e}` }));
 
 import handler from "../../api/subscribe";
+import { LETTER_VERSION, NOVEMBER_2026_LETTER } from "../../api/lib/edition-email";
 
 const MILLIE = "millie@themagorium.com";
 let mail: string[] = [];
 let failCopy = false;
 
-async function send() {
+async function send(extra: Record<string, unknown> = {}) {
   let out: any;
   const res: any = { setHeader() {}, status() { return res; }, json(v: unknown) { out = v; return res; }, end() {} };
-  await handler({ method: "POST", headers: {}, query: {}, body: { action: "edition-send", editionId: "2026-12", confirm: "SEND" } } as any, res);
+  await handler({ method: "POST", headers: {}, query: {}, body: { action: "edition-send", editionId: "2026-12", confirm: "SEND", ...extra } } as any, res);
   return out;
 }
 const list = (...emails: string[]) => store.set("magorium:subscribers:v1", Object.fromEntries(emails.map((e) => [e, JSON.stringify({ email: e })])));
@@ -42,6 +43,12 @@ describe("edition email copy to Millie", () => {
     await send();
     expect(mail.filter((m) => m === MILLIE)).toHaveLength(1);
     expect(mail).toHaveLength(4);
+  });
+  it("refuses a letter from an out-of-date admin page", async () => {
+    list("a@x.com");
+    const r = await send({ letter: NOVEMBER_2026_LETTER });
+    expect(r.ok).toBe(false); expect(r.error).toMatch(/Refresh/); expect(mail).toHaveLength(0);
+    expect((await send({ letter: NOVEMBER_2026_LETTER, letterVersion: LETTER_VERSION })).ok).toBe(true);
   });
   it("does not double up when she is a subscriber", async () => {
     list("a@x.com", MILLIE);

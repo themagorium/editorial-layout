@@ -73,7 +73,7 @@ export default function EditorialFooter() {
           </div>
 
           <div>
-            <h4 className="text-xs font-sans uppercase tracking-widest text-primary mb-4">The Journal</h4>
+            <h4 className="text-xs font-sans uppercase tracking-widest text-primary mb-4">The Publication</h4>
             <div className="space-y-2 text-sm font-sans text-muted-foreground">
               <Link to="/editors-letter" className="block hover:text-foreground transition-colors">Editor's Letter</Link>
               <Link to="/contributors" className="block hover:text-foreground transition-colors">Contributors</Link>

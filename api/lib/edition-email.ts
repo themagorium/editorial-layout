@@ -22,7 +22,7 @@ export type EditionLetter = {
   closing?: string | null;
   /** Sign-off above the signature; "With warm regards," when empty. */
   signoff?: string | null;
-  /** Deep gold signature, name and footer instead of indigo and grey. */
+  /** Deep gold sign-off, signature and name, with the footer in indigo. */
   goldSignature?: boolean;
 };
 
@@ -69,7 +69,7 @@ export function editionHtml(l: EditionLetter, unsubscribeUrl: string): string {
   const gold = l.goldSignature === true;
   const signColor = gold ? "#8f6a0e" : "#262065"; // deep gold, still readable on white
   const lineColor = gold ? "color:#8f6a0e;" : "";
-  const footColor = gold ? "#8f6a0e" : "#8a847a";
+  const footColor = gold ? "#262065" : "#8a847a"; // indigo footer under a gold signature
   // Each feature: a short gold rule, a Georgia headline, then a quieter line of text.
   const feature = (s: EditionStory) => `
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 30px;">
@@ -146,7 +146,7 @@ ${missedBlock(l)}${l.closing?.trim() ? `
               <p style="margin:0 0 8px;">You're receiving this email because you subscribed at <a href="https://www.themagorium.com/" style="color:${footColor};">themagorium.com</a>.</p>
               <p style="margin:0;white-space:nowrap;">The&nbsp;Magorium</p>
               <p style="margin:0 0 8px;white-space:nowrap;">San&nbsp;Francisco&nbsp;·&nbsp;New&nbsp;York&nbsp;·&nbsp;Zürich</p>
-              <p style="margin:0;"><a href="${unsubscribeUrl}" style="color:${signColor};text-decoration:underline;">Unsubscribe</a></p>
+              <p style="margin:0;"><a href="${unsubscribeUrl}" style="color:#262065;text-decoration:underline;">Unsubscribe</a></p>
             </td>
           </tr>
 

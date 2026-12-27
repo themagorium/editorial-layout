@@ -163,6 +163,7 @@ export type SeoStory = {
   bodyBlocks?: Array<{ type: string; content: string }>;
   seoTags?: string[];
   edition?: string;
+  kind?: "hero" | "article";
 };
 
 type RawBodyBlock = {
@@ -266,6 +267,7 @@ function toSeoStory(raw: RawStory, type: "hero" | "article", edition: string): S
     bodyHeadings,
     bodyBlocks,
     edition,
+    kind: type,
   };
 }
 

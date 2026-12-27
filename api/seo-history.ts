@@ -8,7 +8,7 @@ async function loadSeoRuntime() {
   }
 }
 
-export default async function handler(_req: VercelRequest, res: VercelResponse) {
+export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     const runtime = await loadSeoRuntime();
     const {
@@ -20,16 +20,26 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
       getPublishedSeoStories,
       renderSeoDocument,
     } = runtime;
-    const stories = await getPublishedSeoStories();
+    const allStories = await getPublishedSeoStories();
+    // /archive/2026-12 is one edition: its own headline, link and stories.
+    const requested = String((Array.isArray(req.query?.edition) ? req.query.edition[0] : req.query?.edition) || "");
+    const editionStories = /^\d{4}-(0[1-9]|1[0-2])$/.test(requested) ? allStories.filter((s) => s.edition === requested) : [];
+    const edition = editionStories.length ? requested : "";
+    const editionName = edition
+      ? new Date(`${edition}-15T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })
+      : "";
+    const stories = edition ? editionStories : allStories;
     const sortedStories = stories
       .slice()
       .sort((a, b) => +new Date(b.date) - +new Date(a.date));
     const contributorNames = Array.from(new Set(sortedStories.map((story) => story.author)));
 
-    const canonicalUrl = `${SITE_URL}/seo-history`;
-    const title = `${BRAND_NAME} SEO History | Author & Writer Credit Archive`;
-    const description =
-      `Visible search history archive for ${BRAND_NAME} showing each article with credited writer and linked author archive.`;
+    const leads = editionStories.filter((s) => s.kind === "hero").map((s) => s.title.trim());
+    const canonicalUrl = edition ? `${SITE_URL}/archive/${edition}` : `${SITE_URL}/seo-history`;
+    const title = edition ? `${BRAND_NAME} | The ${editionName} Edition` : `${BRAND_NAME} SEO History | Author & Writer Credit Archive`;
+    const description = edition
+      ? `${leads.join(" · ") || "The full edition"}. Where Curated Becomes Legend.`
+      : `Visible search history archive for ${BRAND_NAME} showing each article with credited writer and linked author archive.`;
     const keywords = [
       BRAND_NAME,
       "seo history",
@@ -65,7 +75,7 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
       .join("");
 
     const bodyHtml = `
-      <h1>${escapeHtml(BRAND_NAME)} SEO History Archive</h1>
+      <h1>${escapeHtml(edition ? `${BRAND_NAME}: The ${editionName} Edition` : `${BRAND_NAME} SEO History Archive`)}</h1>
       <p class="muted">${escapeHtml(description)}</p>
       <h2>Contributor Credit Ledger</h2>
       <ul>${authorRows}</ul>
@@ -79,7 +89,7 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
       "@graph": [
         {
           "@type": "CollectionPage",
-          name: `${BRAND_NAME} SEO history`,
+          name: edition ? title : `${BRAND_NAME} SEO history`,
           url: canonicalUrl,
           description,
           mainEntity: {
@@ -112,7 +122,8 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
       bodyHtml,
       ogType: "website",
       jsonLd,
-      imageUrl: sortedStories[0]?.imageUrl || DEFAULT_SEO_IMAGE,
+      // Shared links to an edition or the archive always show the gold M.
+      imageUrl: DEFAULT_SEO_IMAGE,
     });
 
     res.status(200).setHeader("Content-Type", "text/html; charset=utf-8").send(html);

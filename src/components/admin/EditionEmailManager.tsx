@@ -43,14 +43,16 @@ export default function EditionEmailManager({ heroes, articles, editions, draftE
   const isDraft = draftEditions.includes(edition);
 
   const fresh = useCallback(() => buildLetter(edition, heroes, articles, liveEditions, edition === latestLive), [edition, heroes, articles, liveEditions, latestLive]);
-  const [letter, setLetter] = useState<EditionLetter>(() => loadDraft(edition) || fresh());
+  // A saved draft with no opening line falls back to the prepared letter.
+  const startingLetter = () => { const d = loadDraft(edition); return d?.intro?.trim() ? d : fresh(); };
+  const [letter, setLetter] = useState<EditionLetter>(() => startingLetter());
   const [status, setStatus] = useState<Status | null>(null);
-  const [previewTo, setPreviewTo] = useState("millie@themagorium.com, msealana@gmail.com");
+  const [previewTo, setPreviewTo] = useState("msealana@gmail.com, millie@themagorium.com");
   const [busy, setBusy] = useState<"" | "preview" | "send">("");
   const [confirming, setConfirming] = useState(false);
   const [progress, setProgress] = useState("");
 
-  useEffect(() => { setLetter(loadDraft(edition) || fresh()); setConfirming(false); }, [edition]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setLetter(startingLetter()); setConfirming(false); }, [edition]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (edition) saveDraft(edition, letter); }, [edition, letter]);
 
   const refreshStatus = useCallback(async () => {

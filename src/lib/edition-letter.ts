@@ -61,7 +61,7 @@ export function buildLetter(edition: string, heroes: HeroItem[], articles: Artic
   const previous = liveEditions.filter((e) => e < edition).sort().reverse()[0];
   const prevHeroes = previous ? heroes.filter((h) => h.edition === previous).slice(0, 3).map((h) => tidyTitle(h.title).split(/\s*[:=]\s*/)[0].replace(/\s*\|\s*/g, " & ").trim()) : [];
   const leadNames = features.map((f) => f.title.split(":")[0].trim());
-  return {
+  const letter: EditionLetter = {
     subject: "The Magorium's Latest Edition Just Dropped",
     preview: leadNames.length ? `${listTitles(leadNames)}, now live.` : "The new edition is now live.",
     heading: "The Magorium's Latest Edition just dropped.",
@@ -73,6 +73,14 @@ export function buildLetter(edition: string, heroes: HeroItem[], articles: Artic
     missed: previous ? { label: `The ${monthName(previous)} Edition`, text: listTitles(prevHeroes), url: `${SITE}/archive/${previous}` } : null,
     archiveUrl: `${SITE}/archive`,
   };
+  if (edition === "2026-12") {
+    letter.preview = "The Guggenheim Abu Dhabi opens, CHI Geneva turns 100 and the Nobel Prizes mark 125 years.";
+    letter.intro = "As the year comes to a close, our December edition travels from Abu Dhabi to Geneva, Stockholm and Oslo, celebrating a museum two decades in the making, a century in the saddle and 125 years of the Nobel Prizes. We wish you and your loved ones a wonderful holiday season.";
+    letter.picks = letter.picks.map((p) => p.title.startsWith("The Inference Economy")
+      ? { title: "The Inference Economy.", blurb: "The global AI economy enters 2027 amid unprecedented investment and industrial transformation." }
+      : p);
+  }
+  return letter;
 }
 
 export function loadDraft(edition: string): EditionLetter | null {

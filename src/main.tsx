@@ -1,3 +1,4 @@
+import { repairSavedPageContent } from "./lib/fix-saved-wording";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import AppErrorBoundary from "./components/system/AppErrorBoundary";
@@ -9,6 +10,8 @@ import { inject } from "@vercel/analytics";
 inject({
   beforeSend: (event) => (new URL(event.url).pathname.startsWith("/admin") ? null : event),
 });
+
+repairSavedPageContent();
 
 createRoot(document.getElementById("root")!).render(
   <AppErrorBoundary>

@@ -340,6 +340,8 @@ function AdminDashboard() {
   const lastSavedRef = useRef<Map<string, string>>(new Map());
   const loadedFromCmsRef = useRef(false);
   const [draftEditions, setDraftEditions] = useState<string[]>(() => getDraftEditions());
+  // Editions readers can see now, taken from the live site (not from this browser's draft marks).
+  const [liveEditions, setLiveEditions] = useState<string[]>([]);
   const [pageContent, setPageContent] = useState<PageContent>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -374,6 +376,7 @@ function AdminDashboard() {
       setHeroes(loadedHeroes);
       setArticles(loadedArticles);
       setAds(snapshot.ads);
+      setLiveEditions(getEditionsFromState(snapshot.heroes, snapshot.articles));
       const initialEditions = getEditionsFromState(loadedHeroes, loadedArticles);
       if (initialEditions.length > 0) setCurrentEdition(initialEditions[0]);
       if (drafts && drafts.heroes.length + drafts.articles.length > 0) {
@@ -496,6 +499,7 @@ function AdminDashboard() {
       }
       markEditionAsPublished(currentEdition);
       setDraftEditions(getDraftEditions());
+      setLiveEditions((prev) => [...new Set([...prev, currentEdition])]);
       await deleteDrafts(publishToken, { edition: currentEdition });
       toast.success(`${formatEditionLabel(currentEdition)} is now live.`);
     } catch (error) {
@@ -682,7 +686,7 @@ function AdminDashboard() {
         {tab === "analytics" && <AnalyticsDashboard articles={articles} heroes={heroes} ads={ads} />}
         {tab === "pages" && <PagesManager pageContent={pageContent} setPageContent={setPageContent} />}
         {tab === "subscribers" && <SubscribersManager />}
-        {tab === "edition-email" && <EditionEmailManager heroes={heroes} articles={articles} editions={editions} draftEditions={draftEditions} currentEdition={currentEdition} />}
+        {tab === "edition-email" && <EditionEmailManager heroes={heroes} articles={articles} liveEditions={liveEditions} />}
       </div>
     </div>
   );

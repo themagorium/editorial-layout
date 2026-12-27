@@ -30,17 +30,16 @@ async function call(body: Record<string, unknown>) {
 const input = "w-full bg-secondary text-foreground px-3 py-2 rounded text-sm border border-border focus:outline-none focus:border-primary";
 const label = "block text-xs font-sans uppercase tracking-wider text-muted-foreground mb-1";
 
-export default function EditionEmailManager({ heroes, articles, editions, draftEditions, currentEdition }: {
+export default function EditionEmailManager({ heroes, articles, liveEditions }: {
   heroes: HeroItem[];
   articles: Article[];
-  editions: string[];
-  draftEditions: string[];
-  currentEdition: string;
+  /** Editions readers can see on the site now. */
+  liveEditions: string[];
 }) {
-  const liveEditions = useMemo(() => editions.filter((e) => !draftEditions.includes(e)), [editions, draftEditions]);
+  const [picked, setPicked] = useState("");
   const latestLive = useMemo(() => [...liveEditions].sort().reverse()[0] || "", [liveEditions]);
-  const edition = currentEdition || latestLive;
-  const isDraft = draftEditions.includes(edition);
+  // Opens on the latest live edition, whatever is being worked on elsewhere in the admin.
+  const edition = picked || latestLive;
 
   const fresh = useCallback(() => buildLetter(edition, heroes, articles, liveEditions, edition === latestLive), [edition, heroes, articles, liveEditions, latestLive]);
   // A saved draft with no opening line falls back to the prepared letter.
@@ -59,6 +58,9 @@ export default function EditionEmailManager({ heroes, articles, editions, draftE
   useEffect(() => { edited.current = false; setLetterState(startingLetter()); setConfirming(false); }, [edition]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (edition && edited.current) saveDraft(edition, letter); }, [edition, letter]);
 
+  // An untouched letter follows the edition's stories as they load or change.
+  useEffect(() => { if (edition && !edited.current && !loadDraft(edition)) setLetterState(fresh()); }, [edition, fresh]);
+
   const refreshStatus = useCallback(async () => {
     if (!edition) return;
     try { setStatus(await call({ action: "edition-status", editionId: edition })); } catch (e) { setStatus(null); toast.error((e as Error).message); }
@@ -72,7 +74,6 @@ export default function EditionEmailManager({ heroes, articles, editions, draftE
   const problems = [
     !letter.intro.trim() && "Write the opening line.",
     letter.features.some((f) => !f.title.trim() || !f.blurb.trim()) && "Every feature needs a title and a line.",
-    isDraft && "This edition is still a draft. Publish it live before emailing subscribers.",
   ].filter(Boolean) as string[];
 
   const sendPreview = async () => {
@@ -104,7 +105,7 @@ export default function EditionEmailManager({ heroes, articles, editions, draftE
 
   const html = useMemo(() => editionHtml(letter, `${SITE}/`), [letter]);
 
-  if (!edition) return <p className="text-sm text-muted-foreground">No editions yet.</p>;
+  if (!edition) return <p className="text-sm text-muted-foreground">Loading the live editions…</p>;
 
   return (
     <div className="grid gap-8 lg:grid-cols-2">
@@ -112,7 +113,11 @@ export default function EditionEmailManager({ heroes, articles, editions, draftE
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 className="text-lg font-semibold text-foreground">Edition email: {formatEditionLabel(edition)}</h3>
-            <p className="text-sm text-muted-foreground font-sans">Choose the edition with “Current Edition” above. The letter fills in from its stories; edit anything before sending.</p>
+            <p className="text-sm text-muted-foreground font-sans">Opens on your latest live edition. The letter fills in from its stories; edit anything before sending.</p>
+            <label className={`${label} mt-3`} htmlFor="email-edition">Edition to email</label>
+            <select id="email-edition" className={input} value={edition} onChange={(e) => setPicked(e.target.value)}>
+              {[...liveEditions].sort().reverse().map((e) => <option key={e} value={e}>{formatEditionLabel(e)}</option>)}
+            </select>
           </div>
           <button type="button" onClick={() => { edited.current = false; clearDraft(edition); setLetterState(fresh()); }} className="flex items-center gap-2 px-3 py-2 text-xs border border-border rounded text-muted-foreground hover:text-foreground"><RotateCcw className="w-3.5 h-3.5" />Refill from edition</button>
         </div>

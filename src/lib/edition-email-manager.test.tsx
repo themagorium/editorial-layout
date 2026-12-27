@@ -7,7 +7,7 @@ const hero = (title: string) => ({ id: title, title, subtitle: "", excerpt: "A l
 async function render() {
   const el = document.createElement("div"); document.body.append(el);
   const root = createRoot(el);
-  await act(async () => root.render(<EditionEmailManager heroes={[hero("Guggenheim Abu Dhabi")]} articles={[]} editions={["2026-12"]} draftEditions={[]} currentEdition="2026-12" />));
+  await act(async () => root.render(<EditionEmailManager heroes={[hero("Guggenheim Abu Dhabi")]} articles={[]} liveEditions={["2026-11", "2026-12"]} />));
   return { el, root };
 }
 const values = (el: HTMLElement) => [...el.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input,textarea")].map((i) => i.value).join("\n");
@@ -25,6 +25,17 @@ it("ignores an old automatically saved letter and does not save an untouched one
   expect(values(el)).toContain("Wishing you and your families");
   expect(values(el)).not.toContain("Old letter");
   expect(localStorage.getItem("magorium_edition_letter_v2_2026-12")).toBeNull();
+});
+
+it("opens on December even when January is being drafted, and fills in once stories load", async () => {
+  const el = document.createElement("div"); document.body.append(el);
+  const root = createRoot(el);
+  await act(async () => root.render(<EditionEmailManager heroes={[]} articles={[]} liveEditions={[]} />));
+  await act(async () => root.render(<EditionEmailManager heroes={[{ ...hero("January story"), edition: "2027-01" }, hero("Guggenheim Abu Dhabi")]} articles={[]} liveEditions={["2026-11", "2026-12"]} />));
+  expect(el.querySelector("h3")!.textContent).toContain("December 2026");
+  expect(values(el)).toContain("Guggenheim Abu Dhabi");
+  expect(values(el)).toContain("Best regards,");
+  expect(values(el)).not.toContain("January story");
 });
 
 it("keeps edits she makes", async () => {

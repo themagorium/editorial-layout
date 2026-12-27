@@ -75,7 +75,7 @@ export function buildLetter(edition: string, heroes: HeroItem[], articles: Artic
   };
   if (edition === "2026-12") {
     letter.preview = "The Guggenheim Abu Dhabi opens, CHI Geneva turns 100 and the Nobel Prizes mark 125 years.";
-    letter.intro = "As the year comes to a close, our December edition travels from Abu Dhabi to Geneva, Stockholm and Oslo, celebrating a museum two decades in the making, a century in the saddle and 125 years of the Nobel Prizes. We wish you and your loved ones a wonderful holiday season.";
+    letter.intro = "As the year comes to a close, our December edition travels from Abu Dhabi to Geneva, Stockholm and Oslo, celebrating a museum two decades in the making, a century in the saddle and 125 years of the Nobel Prizes. Happy Holidays and all our best wishes for 2027!";
     letter.picks = letter.picks.map((p) => p.title.startsWith("The Inference Economy")
       ? { title: "The Inference Economy.", blurb: "The global AI economy enters 2027 amid unprecedented investment and industrial transformation." }
       : p);
@@ -86,7 +86,11 @@ export function buildLetter(edition: string, heroes: HeroItem[], articles: Artic
 export function loadDraft(edition: string): EditionLetter | null {
   try {
     const raw = localStorage.getItem(DRAFT_KEY(edition));
-    return raw ? (JSON.parse(raw) as EditionLetter) : null;
+    if (!raw) return null;
+    const draft = JSON.parse(raw) as EditionLetter;
+    // Drafts saved before Millie's December greeting was added.
+    if (edition === "2026-12" && draft.intro) draft.intro = draft.intro.replace("We wish you and your loved ones a wonderful holiday season.", "Happy Holidays and all our best wishes for 2027!");
+    return draft;
   } catch {
     return null;
   }

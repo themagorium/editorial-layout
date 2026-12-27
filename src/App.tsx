@@ -18,6 +18,7 @@ const ArticlePage = lazy(() => import("./pages/ArticlePage"));
 const EditionPage = lazy(() => import("./pages/EditionPage"));
 const AuthorPage = lazy(() => import("./pages/AuthorPage"));
 const EditorsLetterPage = lazy(() => import("./pages/EditorsLetterPage"));
+const FoundingLetterPage = lazy(() => import("./pages/FoundingLetterPage"));
 const ContributorsPage = lazy(() => import("./pages/ContributorsPage"));
 const SeoHistoryPage = lazy(() => import("./pages/SeoHistoryPage"));
 const CategoryPage = lazy(() => import("./pages/CategoryPage"));
@@ -71,6 +72,7 @@ const App = () => (
             <Route path="/authors/:slug" element={<AuthorPage />} />
             <Route path="/category/:slug" element={<CategoryPage />} />
             <Route path="/editors-letter" element={<EditorsLetterPage />} />
+            <Route path="/editors-letter/founding" element={<FoundingLetterPage />} />
             <Route path="/contributors" element={<ContributorsPage />} />
             <Route path="/seo-history" element={<SeoHistoryPage />} />
             <Route path="/partnerships" element={<PartnershipsPage />} />

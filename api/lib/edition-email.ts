@@ -18,7 +18,7 @@ export type EditionLetter = {
   missed?: { label: string; text: string; url: string } | null;
   /** Optional "Browse the archive" link. */
   archiveUrl?: string | null;
-  /** Optional greeting, centered beneath the signature. */
+  /** Optional greeting, centered above the sign-off. */
   closing?: string | null;
 };
 
@@ -119,14 +119,14 @@ ${l.features.map(feature).join("")}
                   </td>
                 </tr>
               </table>
-${missedBlock(l)}
+${missedBlock(l)}${l.closing?.trim() ? `
+              <p align="center" style="margin:10px auto 36px;max-width:500px;text-align:center;font-family:Georgia,'Times New Roman',serif;font-size:18pt;font-weight:bold;line-height:1.4;color:#0b5d3b;">${esc(l.closing.trim())}</p>` : ""}
 
               <p style="margin:0 0 4px;">With warm regards,</p>
               <img src="https://www.themagorium.com/email/signature-millie-v2.png" width="140" height="103" alt="Millie" style="display:block;width:140px;height:auto;margin:0 0 6px -6px;border:0;outline:none;text-decoration:none;">
               <p style="margin:0;font-weight:bold;color:#262065;">Millie Sealana</p>
               <p style="margin:0;">Editor-in-Chief</p>
-              <p style="margin:0 0 32px;white-space:nowrap;">The&nbsp;Magorium</p>${l.closing?.trim() ? `
-              <p align="center" style="margin:0 auto 34px;max-width:500px;text-align:center;font-family:Georgia,'Times New Roman',serif;font-size:18pt;font-weight:bold;line-height:1.4;color:#0b5d3b;">${esc(l.closing.trim())}</p>` : ""}
+              <p style="margin:0 0 32px;white-space:nowrap;">The&nbsp;Magorium</p>
             </td>
           </tr>
 
@@ -162,12 +162,12 @@ export function editionText(l: EditionLetter, unsubscribeUrl: string): string {
     ...(l.missed || l.archiveUrl ? ["In case you missed it:", ...(l.missed ? [`${l.missed.label}${l.missed.text ? `: ${l.missed.text}` : ""}`, `Read ${l.missed.label}: ${l.missed.url}`] : []), ...(l.archiveUrl ? [`Browse the archive: ${l.archiveUrl}`] : []), ""] : []),
     `${l.buttonLabel}: ${l.url}`,
     "",
+    ...(l.closing?.trim() ? [l.closing.trim(), ""] : []),
     "With warm regards,",
     "",
     "Millie Sealana",
     "Editor-in-Chief",
     "The Magorium",
-    ...(l.closing?.trim() ? ["", l.closing.trim()] : []),
     "",
     "--",
     "You're receiving this email because you subscribed at themagorium.com.",

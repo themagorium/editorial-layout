@@ -58,11 +58,11 @@ function createOctoberPatternBody(seed: string): ArticleBodyBlock[] {
   // Pattern: Image → Text → Image → Text → Image → Text
   // Opening image first, then alternating text/image
   return [
-    { id: `${seed}-m0`, type: "image", content: "", imageAlign: "center", imageWidth: "full", caption: "Opening photo — upload image" },
+    { id: `${seed}-m0`, type: "image", content: "", imageAlign: "center", imageWidth: "full", caption: "" },
     { id: `${seed}-t1`, type: "text", content: "" },
-    { id: `${seed}-m1`, type: "image", content: "", imageAlign: "center", imageWidth: "full", caption: "Upload photo" },
+    { id: `${seed}-m1`, type: "image", content: "", imageAlign: "center", imageWidth: "full", caption: "" },
     { id: `${seed}-t2`, type: "text", content: "" },
-    { id: `${seed}-m2`, type: "image", content: "", imageAlign: "center", imageWidth: "full", caption: "Upload photo" },
+    { id: `${seed}-m2`, type: "image", content: "", imageAlign: "center", imageWidth: "full", caption: "" },
     { id: `${seed}-t3`, type: "text", content: "" },
   ];
 }

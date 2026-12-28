@@ -398,7 +398,7 @@ export default function ArticlePage() {
             const isMidPlacement = content.ad && ["center", "mid-left", "mid-right"].includes(content.ad.placement || "center");
             const rendered: React.ReactNode[] = [];
             blocks.forEach((block, index) => {
-              rendered.push(<BodyBlock key={block.id} block={block} />);
+              rendered.push(<BodyBlock key={block.id} block={block} articleTitle={content.title} />);
               if (isMidPlacement && content.ad && index === midInsertIndex - 1) {
                 rendered.push(
                   <div key={`${content.ad.id}-inline`} className={getAdPlacementClasses(content.ad.placement)}>
@@ -432,7 +432,7 @@ export default function ArticlePage() {
   );
 }
 
-function BodyBlock({ block }: { block: ArticleBodyBlock }) {
+function BodyBlock({ block, articleTitle }: { block: ArticleBodyBlock; articleTitle?: string }) {
   const styledTextClass = [
     block.textStyle === "bold" || block.textStyle === "bold-italic" ? "font-semibold text-foreground" : "text-foreground/90",
     block.textStyle === "italic" || block.textStyle === "bold-italic" ? "italic font-serif" : "",
@@ -467,7 +467,7 @@ function BodyBlock({ block }: { block: ArticleBodyBlock }) {
         )}
         <img
           src={block.content}
-          alt={block.title || block.caption || ""}
+          alt={(block.title || "").trim() || (hasCaption ? block.caption : "") || articleTitle || ""}
           className="w-full md:w-4/5 mx-auto block rounded"
           loading="lazy"
           onError={(e) => { const fig = e.currentTarget.closest("figure"); if (fig) (fig as HTMLElement).style.display = "none"; }}

@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import fs from "fs";
 import path from "path";
 import { mergeKeepingExisting } from "./_lib/keep-existing.js";
+import { stripPhotoPlaceholders } from "./lib/photo-placeholders.js";
 
 type BodyBlock = {
   id: string;
@@ -350,19 +351,19 @@ function sanitizeSeoTags(tags: unknown): string[] {
 }
 
 function sanitizeHero(hero: HeroPayload): HeroPayload {
-  return {
+  return stripPhotoPlaceholders({
     ...hero,
     seoTags: sanitizeSeoTags(hero.seoTags),
     body: sanitizeBody(hero.body),
-  };
+  });
 }
 
 function sanitizeArticle(article: ArticlePayload): ArticlePayload {
-  return {
+  return stripPhotoPlaceholders({
     ...article,
     seoTags: sanitizeSeoTags(article.seoTags),
     body: sanitizeBody(article.body),
-  };
+  });
 }
 
 function sanitizePayload(input: unknown): PublishPayload {
@@ -730,7 +731,7 @@ async function deleteEditionIndex(edition: string): Promise<void> {
 }
 
 async function getStory<T>(type: StoryType, id: string): Promise<T | null> {
-  return kvGet<T>(storyKey(type, id));
+  return stripPhotoPlaceholders(await kvGet<T>(storyKey(type, id)));
 }
 async function setStory(type: StoryType, id: string, value: unknown): Promise<void> {
   await kvSet(storyKey(type, id), value);

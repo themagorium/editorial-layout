@@ -3,9 +3,11 @@
 // headline, Helvetica 11pt text, indigo #262065 and gold #DBB870, warm stone
 // grey footer. Wording approved by Millie, Dec 2026.
 
+import { withDarkMode } from "./email-dark-mode.js";
+
 /** Raise this when the email design changes: an admin page left open on an older
  *  design is then told to refresh instead of sending an outdated letter. */
-export const LETTER_VERSION = 2;
+export const LETTER_VERSION = 3;
 
 export type EditionStory = { title: string; blurb: string };
 
@@ -86,7 +88,7 @@ export function editionHtml(l: EditionLetter, unsubscribeUrl: string): string {
                   <td valign="top" style="padding:0 10px 10px 0;color:#dbb870;font-family:Georgia,'Times New Roman',serif;">&#9670;</td>
                   <td style="padding:0 0 12px;font-family:Helvetica,Arial,sans-serif;font-size:10.5pt;line-height:1.6;color:#55526a;"><span style="font-family:Georgia,'Times New Roman',serif;font-size:12pt;color:#262065;">${esc(s.title)}</span> ${esc(s.blurb)}</td>
                 </tr>`;
-  return `<!doctype html>
+  return withDarkMode(`<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -160,7 +162,7 @@ ${missedBlock(l)}${l.closing?.trim() ? `
   </table>
 </body>
 </html>
-`;
+`);
 }
 
 export function editionText(l: EditionLetter, unsubscribeUrl: string): string {

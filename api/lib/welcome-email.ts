@@ -2,10 +2,12 @@
 // Georgia for the masthead and headline, Helvetica 11pt for the text, in the
 // website's indigo (#262065) and gold (#DBB870). Approved by Millie, Nov 2026.
 
+import { withDarkMode } from "./email-dark-mode.js";
+
 export const WELCOME_SUBJECT = "Welcome to The Magorium";
 
 export function welcomeHtml(unsubscribeUrl: string): string {
-  return `<!doctype html>
+  return withDarkMode(`<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -76,7 +78,7 @@ export function welcomeHtml(unsubscribeUrl: string): string {
   </table>
 </body>
 </html>
-`;
+`);
 }
 
 export function welcomeText(unsubscribeUrl: string): string {

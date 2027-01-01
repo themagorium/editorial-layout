@@ -432,6 +432,14 @@ export default function ArticlePage() {
   );
 }
 
+/** The line carrying the brand tagline is always gold. */
+function withGoldTagline(text: string): React.ReactNode {
+  if (!/where curated becomes legend/i.test(text)) return text;
+  return text.split(/(\n)/).map((line, i) =>
+    /where curated becomes legend/i.test(line) && line.length < 80 ? <span key={i} className="text-primary">{line}</span> : line,
+  );
+}
+
 function BodyBlock({ block, articleTitle }: { block: ArticleBodyBlock; articleTitle?: string }) {
   const styledTextClass = [
     block.textStyle === "bold" || block.textStyle === "bold-italic" ? "font-semibold text-foreground" : "text-foreground/90",
@@ -451,7 +459,7 @@ function BodyBlock({ block, articleTitle }: { block: ArticleBodyBlock; articleTi
   if (block.type === "text") {
     return (
       <div className={`font-sans text-base md:text-lg leading-relaxed whitespace-pre-wrap ${styledTextClass}`}>
-        {block.content}
+        {withGoldTagline(block.content)}
       </div>
     );
   }

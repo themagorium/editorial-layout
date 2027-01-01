@@ -91,7 +91,7 @@ export default function EditorialFooter() {
               href="mailto:concierge@themagorium.com"
               className="text-sm text-foreground font-sans mt-3 inline-block underline-offset-2 hover:underline transition-colors"
             >
-              concierge@themagorium.com
+              concierge<wbr />@themagorium.com
             </a>
           </div>
         </div>

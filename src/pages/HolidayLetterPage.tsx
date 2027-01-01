@@ -21,8 +21,10 @@ export default function HolidayLetterPage() {
       <main className="container mx-auto px-4 py-12 md:py-20 max-w-2xl">
         <header className="text-center mb-12">
           <p className="text-xs font-sans uppercase tracking-widest text-primary mb-5">Editor's Letter</p>
-          <h1 className="font-editorial text-4xl md:text-5xl font-bold text-foreground leading-tight">
-            Season's Greetings &amp; The Year Ahead
+          <h1 className="font-editorial text-[clamp(1.5rem,7.6vw,2.25rem)] md:text-5xl font-bold text-foreground leading-tight">
+            {/* Two fixed lines: "The" never separates from "Year Ahead". */}
+            <span className="block whitespace-nowrap">Season's Greetings &amp;</span>{" "}
+            <span className="block whitespace-nowrap">The Year Ahead</span>
           </h1>
           <p className="mt-6 text-sm font-sans text-muted-foreground">By Millie Sealana | December 2026</p>
           <div className="mx-auto mt-8 h-px w-16 bg-primary" />

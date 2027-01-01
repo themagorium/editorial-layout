@@ -13,7 +13,7 @@ export default function EditorialHeader() {
         {/* Top bar */}
         <div className="flex items-center justify-between py-10 md:py-14">
           <Link to="/" className="block">
-            <h1 className="text-5xl md:text-7xl font-bold tracking-tight masthead-font whitespace-nowrap">
+            <h1 className="text-[clamp(2.25rem,12vw,3rem)] md:text-7xl font-bold tracking-tight masthead-font whitespace-nowrap">
               <span className="text-foreground">THE </span>
               <span className="text-primary">MAGORIUM</span>
             </h1>
